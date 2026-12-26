@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>방사선 비상 대피 훈련</title>
 <meta name="claude:search" content="가상의 원자력발전소를 XR 고글 시점으로 둘러보고, 백색·청색·적색비상 때 무엇을 해야 하는지 걸어서 배우는 교육용 게임. 1인칭과 3인칭 시점을 바꿀 수 있고, 선량 히트맵과 초록 안내선을 보며 받는 방사선을 줄이는 길(ALARA)을 고른다. 받은 가상 선량은 흉부 X선, 자연방사선과 견주어 보여 준다. 가족의 전화에 공식 행동요령으로 답하는 연습, 선량 비교 그래프, 시간·거리·차폐 실험, 바람과 플룸 실험, 용어 풀이, 퀴즈와 설문이 함께 있다. 한양대학교 원자력공학과 동아리 HYPHEN 김종원이 만들었다.">
+<!-- 링크를 붙여넣었을 때 보이는 제목과 설명 -->
+<meta name="description" content="가상의 원자력발전소에서 백색·청색·적색비상 때 무엇을 해야 하는지 걸어서 배우는 3D 교육용 게임. 설치와 로그인 없이 브라우저에서 바로 실행된다. 한양대학교 원자력공학과 동아리 HYPHEN 김종원.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="방사선 비상 대피 훈련">
+<meta property="og:description" content="원자력발전소를 둘러보고 비상 단계별 행동요령을 배우는 3D 교육용 게임. 링크를 누르면 브라우저에서 바로 실행된다.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -12,6 +18,30 @@
 <body>
 <!-- 계획안 원칙 1: 모든 화면 상단에 항상 보이는 배너 -->
 <div id="banner" role="note">훈련·교육용 · 실제 상황 아님</div>
+
+<!-- 게임 코드(JavaScript)를 실행하지 않고 글만 읽는 프로그램(AI의 링크 읽기 등)을 위한 소개. 브라우저에서는 보이지 않는다 -->
+<noscript>
+  <style>#visor,#page{display:none!important}.plain{max-width:44em;margin:70px auto;padding:0 20px;line-height:1.7}</style>
+  <div class="plain">
+    <h1>방사선 비상 대피 훈련</h1>
+    <p>이 주소는 브라우저에서 실행되는 3D 교육용 게임이다. JavaScript가 켜진 브라우저(컴퓨터, 휴대폰)로 이 링크를 열면 설치와 로그인 없이 바로 시작된다. 글만 읽는 프로그램에서는 게임이 실행되지 않으므로 아래 소개와 자료를 읽는다.</p>
+    <h2>순서</h2>
+    <ol>
+      <li>평상시 견학: 사고가 없는 날 가상 발전소를 둘러보며 건물이 하는 일을 듣고 개인선량계를 받는다.</li>
+      <li>백색비상: 영향이 건물 안에 머무는 단계. 안내선을 따라 로비로 걸어간다.</li>
+      <li>청색비상: 영향이 부지 안에 머무는 단계. 흩어진 팀원을 부르고 멀리 돌아 집결장소로 간다.</li>
+      <li>적색비상: 부지 밖까지 영향이 갈 수 있는 단계. 바람이 바뀌면 안내를 따라 길을 바꾸고 오염검사를 받는다.</li>
+    </ol>
+    <p>체력이나 게임 오버는 없다. 받은 양을 줄였는지, 할 일을 마쳤는지, 가족의 전화에 행동요령대로 답했는지를 별 세 개로 평가한다. 그 밖에 방사선 바로 알기, 바람과 대피, 전화 연습, 퀴즈와 설문 화면이 있다.</p>
+    <h2>자세한 내용</h2>
+    <ul>
+      <li><a href="README.md">README.md</a>: 규칙, 계산 방법, 출처 목록</li>
+      <li><a href="data/scenario.json">이야기와 전화 문제</a>, <a href="data/actions.json">행동요령</a>, <a href="data/doses.json">선량 비교</a>, <a href="data/terms.json">용어 풀이</a>, <a href="data/quiz.json">퀴즈와 설문</a>, <a href="data/levels.json">단계별 설정</a></li>
+      <li><a href="docs/code-guide.md">코드 설명</a></li>
+    </ul>
+    <p>훈련 속 사고와 선량은 모두 가상이며 실제 경보 시스템이 아니다. 만든 사람: 한양대학교 원자력공학과 동아리 HYPHEN 소속 김종원.</p>
+  </div>
+</noscript>
 
 <!-- XR 고글 화면: 첫 화면과 게임 -->
 <main id="visor">
