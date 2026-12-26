@@ -1,0 +1,72 @@
+/* app.js — 시작점. JSON을 읽고, 주소의 #이름에 따라 화면을 바꾸고, 기록을 저장한다. */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), KEY = 'hyphen-drill-v2', empty = () => ({ stages: {}, quiz: null, phone: null, pre: null, post: null, asked: false });
+  const App = window.App = { data: {}, state: empty(), $ };
+  App.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  try { Object.assign(App.state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 저장소를 못 쓰면 기록 없이 진행 */ }
+  App.save = () => { try { localStorage.setItem(KEY, JSON.stringify(App.state)); } catch (e) { /* 무시 */ } };
+  App.reset = () => { App.state = empty(); App.save(); }; // 다음 사람이 화면을 옮기면 시작 전 설문부터 다시 묻는다
+
+  /** 출처 이름, 원문 주소, 원문을 확인한 날짜 */
+  App.cite = s => `${s.url ? `<a href="${App.esc(s.url)}" target="_blank" rel="noopener">${App.esc(s.name)}</a>` : App.esc(s.name)}${s.checked ? ` (${s.checked} 원문 확인)` : ''}`;
+  /** 행동요령 문구와 출처 */
+  App.quote = key => {
+    const a = App.data.actions.actions[key], s = App.data.actions.sources[a.source];
+    return `<blockquote>${App.esc(a.text)}<cite>출처: ${App.cite(s)}</cite></blockquote>`;
+  };
+  /** 용어 옆의 물음표 단추. data/terms.json의 이름을 준다 */
+  App.term = (key, label) => `<button type="button" class="term" data-term="${key}">${App.esc(label || App.data.terms[key].name)}<i aria-hidden="true">?</i><span class="sr"> 뜻 보기</span></button>`;
+  /** 받은 양(µSv)의 추가 암 위험(대략적인 추정)을 평생 암에 걸릴 확률과 나란히 보여 준다. 값과 출처는 data/doses.json의 risk */
+  App.riskNote = () => { const r = App.data.doses.risk; return `<p class="sub">${App.esc(r.note)} 출처: ${r.sources.map(App.cite).join(', ')}</p>`; };
+  App.risk = uSv => { const r = App.data.doses.risk; return `<details class="fold risk"><summary><span>추가 암 위험은 ${Dose.percent(Dose.risk(uSv, r.perSv))}(대략적인 추정). 평생 암에 걸릴 확률은 남자 ${r.life.men}%, 여자 ${r.life.women}%</span></summary>${App.riskNote()}</details>`; };
+
+  /* ── 3D 파일은 훈련을 시작할 때 처음 불러온다. 그래서 첫 화면과 배우기 화면은 가볍게 열린다 ── */
+  const script = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => { e.remove(); no(new Error(src)); }; document.head.append(e); });
+  let ready = null;
+  App.need3D = () => ready = ready || (async () => {
+    if (!window.THREE) await script('lib/three.min.js');
+    for (const f of ['people', 'crowd', 'crisis', 'world']) if (!window[f[0].toUpperCase() + f.slice(1)]) await script('js/' + f + '.js');
+    // 3D 표지판 글씨에 쓸 글꼴도 함께 받는다(최대 2.5초)
+    const fonts = Promise.race([Promise.all(['700', '900'].map(w => document.fonts.load(w + ' 40px "Noto Sans KR"', '집결장소출입통제방사선관리구역오염검사비상구대피버스개인선량계격납터빈보조복합건물'))), new Promise(r => setTimeout(r, 2500))]).catch(() => { /* 기본 글꼴 사용 */ });
+    await Promise.all([People.load(), fonts]);
+  })().catch(e => { ready = null; throw e; });
+
+  /* ── 화면 전환 ── */
+  const PAGES = ['learn', 'wind', 'phone', 'quiz', 'record'];
+  function route() {
+    const name = (location.hash.slice(1) || 'home').replace(/[^a-z]/g, ''), page = PAGES.includes(name);
+    $('visor').hidden = !!page; $('page').hidden = !page; document.body.style.overflow = page ? '' : 'hidden';
+    if (page) { Game.pause(true); document.querySelectorAll('nav a').forEach(a => { const on = a.hash === '#' + name; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); Pages[name](); scrollTo(0, 0); }
+    else { Game.pause(false); Game.home(); }
+    if (!App.state.asked && $('ask').hidden) first();
+  }
+  App.go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
+
+  /* ── 시작 전 설문: 어느 화면으로 들어왔든 가장 먼저 한 번 묻는다. 배운 뒤에 묻면 비교가 되지 않기 때문이다 ── */
+  function first() {
+    const d = App.data.quiz.survey, box = $('ask'), behind = [$('visor'), $('page')];
+    const close = () => { App.state.asked = true; App.save(); box.hidden = true; box.innerHTML = ''; behind.forEach(e => e.inert = false); };
+    box.innerHTML = `<div class="glass" role="dialog" aria-modal="true" aria-labelledby="askT" tabindex="-1"><h2 id="askT">시작 전 설문 ${d.items.length}문항</h2><p class="sub">지금 드는 생각을 그대로 고르세요. 답은 이 기기에만 저장되고, 마지막에 같은 문항과 견주어 무엇이 달라졌는지 봅니다. 이름은 묻지 않습니다.</p>${Pages.likert(d, 'pre')}<div class="row"><button class="main" id="aOk">답하고 시작</button><button class="pill" id="aSkip">건너뛰기</button>${d.preUrl ? `<a class="pill" href="${App.esc(d.preUrl)}" target="_blank" rel="noopener">구글 폼으로 답하기</a>` : ''}</div><p class="sub" id="aErr" role="alert"></p></div>`;
+    box.hidden = false; behind.forEach(e => e.inert = true); box.scrollTop = 0; box.firstChild.focus({ preventScroll: true });
+    $('aSkip').onclick = close; $('aOk').onclick = () => { const v = Pages.readLikert(d, 'pre'); if (!v) { $('aErr').textContent = '아직 고르지 않은 문항이 있습니다.'; return; } App.state.pre = v; close(); };
+  }
+
+  async function start() {
+    try {
+      const names = ['site', 'levels', 'scenario', 'actions', 'doses', 'terms', 'quiz'];
+      const got = await Promise.all(names.map(n => fetch('data/' + n + '.json').then(r => { if (!r.ok) throw new Error(n); return r.json(); })));
+      names.forEach((n, i) => App.data[n] = got[i]);
+    } catch (e) {
+      $('home').hidden = true; $('load').innerHTML = location.protocol === 'file:'
+        ? '<p style="padding:30px;max-width:34em">파일을 더블클릭해서 열면 브라우저가 data 폴더를 읽지 못합니다. VS Code의 Live Server로 열거나, 이 폴더에서 <b>python -m http.server</b>를 실행한 뒤 <b>localhost:8000</b>으로 접속하세요.</p>'
+        : '<p style="padding:30px">데이터를 불러오지 못했습니다. 새로고침해 주세요.</p>';
+      return;
+    }
+    // 물음표 단추를 누르면 용어 풀이 창이 열린다
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-term]'); if (!b) return; const t = App.data.terms[b.dataset.term]; $('termT').textContent = t.name; $('termP').textContent = t.text; $('termS').textContent = t.source ? '출처: ' + t.source : ''; $('term').showModal(); });
+    $('term').addEventListener('click', e => { if (e.target === $('term') || e.target.closest('button')) $('term').close(); });
+    Game.init(); addEventListener('hashchange', route); route();
+  }
+  addEventListener('DOMContentLoaded', start);
+})();

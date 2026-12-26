@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>방사선 비상 대피 훈련</title>
+<meta name="claude:search" content="가상의 원자력발전소를 XR 고글 시점으로 둘러보고, 백색·청색·적색비상 때 무엇을 해야 하는지 걸어서 배우는 교육용 게임. 1인칭과 3인칭 시점을 바꿀 수 있고, 선량 히트맵과 초록 안내선을 보며 받는 방사선을 줄이는 길(ALARA)을 고른다. 받은 가상 선량은 흉부 X선, 자연방사선과 견주어 보여 준다. 가족의 전화에 공식 행동요령으로 답하는 연습, 선량 비교 그래프, 시간·거리·차폐 실험, 바람과 플룸 실험, 용어 풀이, 퀴즈와 설문이 함께 있다. 한양대학교 원자력공학과 동아리 HYPHEN 김종원이 만들었다.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- 계획안 원칙 1: 모든 화면 상단에 항상 보이는 배너 -->
+<div id="banner" role="note">훈련·교육용 · 실제 상황 아님</div>
+
+<!-- XR 고글 화면: 첫 화면과 게임 -->
+<main id="visor">
+  <canvas id="gl" aria-label="XR 고글로 본 3D 화면"></canvas>
+  <img id="handL" class="hand" src="img/hand-left.webp" alt="">
+  <img id="handR" class="hand" src="img/hand-right.webp" alt="">
+  <div id="fx"></div>
+  <div id="blk" aria-hidden="true"></div>
+
+  <div id="hud" hidden>
+    <div class="col left">
+      <div id="hStage" class="glass"></div>
+      <div id="hLegend" class="glass"><b>공간선량률 <small>µSv/h</small></b><div class="scale"><canvas id="hRamp" width="1" height="64"></canvas><i id="hNeedle"></i><ol id="hTicks"></ol></div></div>
+      <ul id="hTasks"></ul>
+    </div>
+    <div class="col right">
+      <div id="hGoal" class="glass"><span id="hGoalName">집결장소</span><div><span id="hGoalIcon"></span><strong id="hDist">0</strong><small>m</small><span id="hArrow"></span></div></div>
+      <div id="hMap" class="glass"><b>안내 경로</b><canvas id="map"></canvas></div>
+      <div id="hDose" class="glass">
+        <div><span>현재 선량률</span><p><strong id="dRate">0.00</strong> <small>µSv/h</small></p></div>
+        <div><span>지금까지 받은 양</span><p><strong id="dSum">0.00</strong> <small>µSv</small></p></div>
+        <em id="dNote"></em>
+      </div>
+    </div>
+    <div id="hMsg" role="status"></div>
+    <div id="hInfo" class="glass" role="status" hidden></div>
+    <button id="hAct" hidden></button>
+    <div id="hTools">
+      <button id="bMore" aria-pressed="false"></button><button id="bXR" aria-pressed="true"></button><button id="bView"></button><button id="bSound" aria-label="소리 켜기 또는 끄기"></button><button id="bFull" aria-label="전체 화면"></button><button id="bExit" aria-label="훈련 나가기"></button>
+    </div>
+    <div id="stick"><i></i></div>
+    <button id="bJump" aria-label="점프"></button>
+    <button id="bRun" aria-pressed="false"></button>
+  </div>
+
+  <svg id="frame" aria-hidden="true"><path class="rim"/><path class="edge"/></svg>
+
+  <section id="home">
+    <img class="bg" src="img/home.webp" alt="">
+    <div class="intro">
+      <h1>방사선 비상 대피 훈련</h1>
+      <p>XR 고글을 쓰면 보이지 않던 방사선이 보인다. 평상시 발전소를 먼저 둘러보고, 가상의 사고에서 비상 단계마다 무엇을 해야 하는지 걸어서 배워 보세요. 받은 양은 흉부 X선 같은 익숙한 것과 견주어 보여 준다.</p>
+      <div class="go"><button id="bStart" class="main">훈련 시작</button><a class="pill" href="#learn">방사선 바로 알기</a><a class="pill" href="#wind">바람과 대피</a><a class="pill" href="#phone">전화 연습</a><a class="pill" href="#quiz">퀴즈</a></div>
+      <p class="note">청색·적색비상 훈련에는 사이렌과 폭발음, 화면 흔들림이 나온다. 소리는 훈련 중 위쪽 버튼으로 끌 수 있고, 기기에서 '움직임 줄이기'를 켜면 흔들림과 번쩍임이 나오지 않는다.</p>
+    </div>
+    <div id="stages"></div>
+    <p class="by">만든 사람: 한양대학교 원자력공학과 동아리 HYPHEN 김종원</p>
+  </section>
+
+  <div id="veil" hidden><div id="panel" class="glass" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+  <div id="load">고글을 켜는 중</div>
+</main>
+
+<!-- 배우기 화면들 -->
+<div id="page" hidden>
+  <header><a class="logo" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17" stroke="currentColor" stroke-width="4"/></svg>HYPHEN</a>
+    <nav><a href="#home">상황 훈련</a><a href="#learn">방사선 바로 알기</a><a href="#wind">바람과 대피</a><a href="#phone">전화 연습</a><a href="#quiz">퀴즈</a><a href="#record">내 기록</a></nav></header>
+  <article id="body"></article>
+  <footer><h2>만든 사람</h2><p>한양대학교 원자력공학과 동아리 HYPHEN 소속 김종원이 만들었다. 원자력공학과 학생으로서, 방사선을 지나치게 무섭게도 가볍게도 그리지 않고 정확하게 알리고 싶어서 만든 교육용 페이지다.</p><p class="src">훈련 속 사고와 선량은 모두 가상이며 실제 경보 시스템이 아니다. 비교 수치와 행동요령에는 출처를 적었다. 3D 라이브러리 three.js(MIT), 사람 모델과 동작 Microsoft Rocketbox(MIT)와 CMU Motion Capture Database.</p></footer>
+</div>
+
+<!-- 시작 전 설문(처음 한 번)과 용어 풀이 창 -->
+<div id="ask" hidden></div>
+<dialog id="term" aria-labelledby="termT"><h2 id="termT"></h2><p id="termP"></p><p class="cite" id="termS"></p><div class="row"><button class="pill" type="button">닫기</button></div></dialog>
+
+<!-- 3D에 쓰는 파일(lib/three.min.js, js/people.js, crowd.js, crisis.js, world.js)은 훈련을 시작할 때 js/app.js의 need3D가 불러온다 -->
+<script src="js/icons.js"></script>
+<script src="js/plume.js"></script>
+<script src="js/dose.js"></script>
+<script src="js/path.js"></script>
+<script src="js/jump.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/game.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
