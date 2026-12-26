@@ -2,7 +2,7 @@
    자리는 data/levels.json의 crisis, steam, fire, sparks, booms에 적는다. 선량 계산에는 영향을 주지 않는다. */
 (function () {
   'use strict';
-  const T = window.THREE, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; // 움직임 줄이기를 켠 기기에서는 흔들림과 깜박임을 끈다
+  const T = window.THREE, still = matchMedia('(prefers-reduced-motion:reduce)'), calm = () => still.matches || !!App.state.calm; // 기기의 '움직임 줄이기'나 게임 설정의 '연출 차분하게'를 켜면 흔들림과 깜박임을 끈다
   const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
   function build(w, lv, puff) {
@@ -23,12 +23,12 @@
     const glow = new T.PointLight(color, 0, 18, 1.5); if (L) S.add(glow); let near = [], at = -9;
     if (L) jobs.push((dt, t, c, inside) => {
       if (Math.abs(t - at) > .3) { at = t; near = spots.map(p => ({ p, d: Math.hypot(p[0] - c.x, p[2] - c.z) + (p[1] > 7 === inside ? 60 : 0) })).sort((a, b) => a.d - b.d).slice(0, 6); }
-      const spin = calm ? .6 : t * 4.6, k = calm ? .6 : .5 + .5 * Math.sin(t * 4.6); lamp.color.copy(color).multiplyScalar(.45 + .75 * k);
+      const spin = calm() ? .6 : t * 4.6, k = calm() ? .6 : .5 + .5 * Math.sin(t * 4.6); lamp.color.copy(color).multiplyScalar(.45 + .75 * k);
       beams.forEach((b, i) => { const p = near[i].p, out = p[1] > 7; b.visible = near[i].d < 70; b.position.set(...p); b.rotation.y = spin + i * 1.3; b.scale.set(out ? 9 : 5.5, out ? 3.2 : 1.7, out ? 3.2 : 1.7); });
       const p = near[0].p; glow.position.set(p[0], p[1] - .3, p[2]); glow.distance = p[1] > 7 ? 30 : 17; glow.intensity = (p[1] > 7 ? 26 : 15) * k * k * (near[0].d < 60 ? 1 : 0);
     });
     /** 천장 등이 얼마나 밝은지(0~1): 정전되면 0, 몇 개는 가끔 깜박인다 */
-    w.flicker = (l, t) => { const h = hash(l.x + l.z * 3), bad = L && !calm && h < .4 && Math.sin(t * .8 + h * 30) > .45; return (1 - black * .93) * (bad ? .5 + .5 * Math.sin(t * 11 + h * 9) * Math.sin(t * 7.1 + h) : 1); };
+    w.flicker = (l, t) => { const h = hash(l.x + l.z * 3), bad = L && !calm() && h < .4 && Math.sin(t * .8 + h * 30) > .45; return (1 - black * .93) * (bad ? .5 + .5 * Math.sin(t * 11 + h * 9) * Math.sin(t * 7.1 + h) : 1); };
 
     /* 새는 증기 */
     for (const [x, y, z, dx, dy, dz] of lv.steam || []) { const list = Array.from({ length: 11 }, (_, i) => { const s = sprite('#c9ced2'); s.userData.k = i / 11; return s; });
@@ -54,7 +54,7 @@
     const dust = Array.from({ length: L ? 16 : 0 }, () => { const s = sprite('#8f887c'); s.userData.life = 9; return s; });
     jobs.push(dt => { for (const s of dust) { const u = s.userData; u.life += dt; if (u.life > 2.4) { s.visible = false; continue; } s.visible = true; s.position.y -= dt * (1.5 - u.life * .4); s.scale.setScalar(.5 + u.life * 1.25); s.material.opacity = .5 * (1 - u.life / 2.4) * Math.min(1, u.life * 6); } });
     /** 폭발: 화면이 흔들리고 불이 나갔다 들어오고 먼지가 쏟아진다 */
-    w.boom = (p, c) => { w.shake = calm ? 0 : p; black = calm ? 0 : 1; flare = p; dust.forEach(s => { s.userData.life = -Math.random() * .35; s.position.set(c.x + (Math.random() - .5) * 11, lv.roofed(c.x, c.z) ? 4.3 : 9, c.z + (Math.random() - .5) * 11); }); };
+    w.boom = (p, c) => { w.shake = calm() ? 0 : p; black = calm() ? 0 : 1; flare = p; dust.forEach(s => { s.userData.life = -Math.random() * .35; s.position.set(c.x + (Math.random() - .5) * 11, lv.roofed(c.x, c.z) ? 4.3 : 9, c.z + (Math.random() - .5) * 11); }); };
 
     /** 대피하다 떨어뜨린 종이와 천장판을 길가에 흩어 놓는다 */
     w.scatter = pts => {
@@ -64,5 +64,5 @@
     };
     w.crisis = (dt, t, cam, inside) => { w.shake *= Math.exp(-dt * 1.7); if (w.shake < .004) w.shake = 0; black = Math.max(0, black - dt * .85); flare *= Math.exp(-dt * 1.2); for (const f of jobs) f(dt, t, cam, inside); };
   }
-  window.Crisis = { build, calm };
+  window.Crisis = { build };
 })();

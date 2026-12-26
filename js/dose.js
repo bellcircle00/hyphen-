@@ -51,6 +51,9 @@
   const risk = (uSv, percentPerSv) => uSv / 1e6 * percentPerSv;
   const percent = v => v < 1e-4 ? '0.0001% 미만' : '약 ' + Number(v.toPrecision(2)).toFixed(5).replace(/0+$/, '').replace(/\.$/, '') + '%';
 
+  /** 선량률을 색이 아니라 말로도 알려 준다: 평상시(자연방사선)의 몇 배인지. 안전·위험을 판정하는 말은 쓰지 않는다 */
+  const state = (rate, base) => rate < base * 1.5 ? '평상시와 비슷' : `평상시의 약 ${Number((rate / base).toPrecision(rate / base < 10 ? 1 : 2)).toLocaleString('en-US')}배`;
+
   /* 부지 격자(1 m 칸)의 글자. 막히는 칸과, 방사선을 줄여 주는 칸 */
   const SOLID = 'AHBWTFS#', SHIELD = 'AHBW#';
   const code = c => c.charCodeAt(0), table = str => { const t = new Uint8Array(128); for (const c of str) t[code(c)] = 1; return t; };
@@ -116,6 +119,11 @@
       const p = this.plume; if (!p) return 0; const w = Plume.toWind(x - p.x, z - p.z, p.toDeg);
       return p.peakRate * Plume.conc(p, w.x, w.y) / p.max * (this.roofed(x, z) ? this.shelter || 1 : 1);
     }
+    /** 벽과 지붕이 하나도 없다고 치고 계산한 선량률. 지금 값과 견주면 차폐가 얼마나 줄여 주는지 알 수 있다 */
+    openRate(x, z) {
+      let sum = this.background; for (const s of this.sources || []) sum += inverseSquare(s.S, Math.max(1, Math.hypot(x - s.x, z - s.z)));
+      if (this.plume) sum += this.plumeRate(x, z) / (this.roofed(x, z) ? this.shelter || 1 : 1); return sum;
+    }
     /** (x,z)에서의 선량률(µSv/h) = 자연방사선 + 사고로 더해진 가상 값 */
     rate(x, z) { return this.background + this.pointRate(x, z) + this.plumeRate(x, z); }
     /** 모든 칸의 선량률. 고정 선원은 한 번만 계산하고, 바람이 바뀌면 연기만 다시 계산한다 */
@@ -139,7 +147,7 @@
     get hoursPerSecond() { return this.minutesPerSecond / 60; }
   }
 
-  const api = { inverseSquare, halfLayers, dose, RAMP, ramp, css, norm, num, text, neat, XRAY, xray, risk, percent, Level };
+  const api = { inverseSquare, halfLayers, dose, RAMP, ramp, css, norm, num, text, neat, XRAY, xray, risk, percent, state, Level };
   root.Dose = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

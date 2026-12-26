@@ -1,6 +1,7 @@
 {
   "_대조": "2026-12-23에 강의자료 7·37·39·40쪽, 영국 UKHSA 원문(2026-09-28 갱신판), 식품의약품안전처 생활주변 방사능 원문을 열어 값을 대조했다.",
   "_설명": "선량 비교 수치. 화면의 선량 비교는 이 파일에 있는 것만 쓴다. 값(mSv)은 항목마다 출처 하나로 정하고, 방문자가 직접 확인할 수 있게 공개 자료의 값을 check에 함께 적는다. 값이 같은 항목은 그래프에서 한 줄로 합쳐 보여 준다.",
+  "_범위": "range는 우리가 원문을 확인한 자료들의 가장 작은 값과 큰 값(mSv)이다. 그래프에서 점 옆의 가는 선으로 보인다. env는 일본 환경성 기초자료다.",
   "_단위": "unit이 Gy인 항목은 한꺼번에 많이 받았을 때 바로 나타나는 급성 영향이다. 강의자료 37쪽에 따라 급성 영향은 흡수선량(Gy)으로 적는다. 전신에 고르게 받은 감마선이면 1 Gy ≈ 1 Sv다.",
   "unit": "mSv",
   "sources": {
@@ -9,19 +10,20 @@
     "lecture37": { "name": "같은 강의자료 37·39쪽, 단위 정리와 선량 사다리", "short": "강의자료 37·39쪽", "url": "" },
     "lecture40": { "name": "같은 강의자료 40쪽, 자연 배경 피폭(UNSCEAR 값 인용)", "short": "강의자료 40쪽", "url": "" },
     "govuk": { "name": "영국 보건안보청(UKHSA), Ionising radiation: dose comparisons(2026-09-28 갱신)", "short": "영국 UKHSA", "url": "https://www.gov.uk/government/publications/ionising-radiation-dose-comparisons/ionising-radiation-dose-comparisons", "checked": "2026-12-23" },
-    "mfds": { "name": "식품의약품안전처 수입식품방사능안전정보, 생활주변 방사능", "short": "식약처", "url": "https://impfood.mfds.go.kr/CFQBB02F01", "checked": "2026-12-23" }
+    "mfds": { "name": "식품의약품안전처 수입식품방사능안전정보, 생활주변 방사능", "short": "식약처", "url": "https://impfood.mfds.go.kr/CFQBB02F01", "checked": "2026-12-23" },
+    "env": { "name": "일본 환경성 기초자료, 자연·인공 방사선 피폭선량(02-05-01)과 의료 진단 선량(02-05-14)", "short": "일본 환경성", "url": "https://www.env.go.jp/en/chemi/rhm/basic-info/1st/02-05-14.html", "checked": "2026-12-26" }
   },
   "items": [
     { "name": "바나나 1개", "mSv": 0.0001, "source": "lecture" },
-    { "name": "치과 X선 1회", "mSv": 0.005, "source": "lecture", "check": "영국 UKHSA도 0.005" },
+    { "name": "치과 X선 1회", "mSv": 0.005, "source": "lecture", "check": "영국 UKHSA도 0.005, 일본 환경성 0.002~0.01", "range": [0.002, 0.01] },
     { "name": "하루치 자연 배경 피폭", "mSv": 0.01, "source": "lecture" },
-    { "name": "흉부 X선 1회", "mSv": 0.1, "source": "lecture", "check": "영국 UKHSA 0.014, 식약처 0.2~0.5" },
-    { "name": "서울–뉴욕 왕복 비행", "mSv": 0.1, "source": "lecture", "check": "식약처는 유럽·북미 왕복 0.1, 동경–뉴욕 편도 0.1" },
+    { "name": "흉부 X선 1회", "mSv": 0.1, "source": "lecture", "check": "영국 UKHSA 0.014, 일본 환경성 0.06, 식약처 0.2~0.5", "range": [0.014, 0.5] },
+    { "name": "서울–뉴욕 왕복 비행", "mSv": 0.1, "source": "lecture", "check": "식약처는 유럽·북미 왕복 0.1, 동경–뉴욕 편도 0.1, 일본 환경성은 도쿄–뉴욕 왕복 0.08~0.11", "range": [0.08, 0.2] },
     { "name": "일반인 연간 한도(배경·의료 제외)", "mSv": 1, "source": "lecture", "check": "식약처도 1" },
     { "name": "자연방사선 1년, 세계평균", "mSv": 2.4, "source": "lecture40", "check": "식약처도 2.4" },
     { "name": "자연방사선 1년, 한국 평균", "mSv": 3, "source": "lecture", "check": "식약처 3.08" },
-    { "name": "흉부 CT 1회", "mSv": 6.6, "source": "govuk" },
-    { "name": "복부 CT 1회", "mSv": 7, "source": "lecture" },
+    { "name": "흉부 CT 1회", "mSv": 6.6, "source": "govuk", "check": "일본 환경성은 CT 1회 2.4~12.9, 다른 표에는 5~30", "range": [2.4, 30] },
+    { "name": "복부 CT 1회", "mSv": 7, "source": "lecture", "check": "일본 환경성은 CT 1회 2.4~12.9, 다른 표에는 5~30", "range": [2.4, 30] },
     { "name": "방사선 종사자 한도(5년 평균 1년 값, 어느 해도 50 mSv 이하)", "mSv": 20, "source": "lecture7", "check": "영국 UKHSA와 식약처도 20" },
     { "name": "암 위험 증가가 통계로 확인되는 최저 수준", "mSv": 100, "source": "lecture" },
     { "name": "혈액세포 변화가 뚜렷이 관찰되는 수준", "mSv": 100, "source": "govuk" },

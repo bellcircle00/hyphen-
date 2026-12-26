@@ -9,15 +9,17 @@
     station: ['개인선량계 받기', 'badge'], spots: ['건물 설명 듣기', 'pin'], xr: ['XR 껐다 켜 보기', 'goggles'], jump: ['배관 뛰어넘기', 'jump'], restricted: ['통제 구역 피하기', 'hand'],
     team: ['팀원 부르기', 'people'], wind: ['바람 변화 살피기', 'wind'], decon: ['오염검사 받기', 'shower'], goal: ['집결장소로 가기', 'run']
   };
-  const EYE = 1.65, STEP = .3, WALK = 2.1, RISE = .65, LIMIT_IN = 3, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let T = null, gl = null, cam = null, world = null, lv = null, s = null, raf = 0, last = 0, clock = 0, paused = true, hudAt = 0, mapBase = null;
+  const EYE = 1.65, STEP = .3, WALK = 2.1, RISE = .65, LIMIT_IN = 3, still = matchMedia('(prefers-reduced-motion:reduce)');
+  /** 연출을 차분하게 할지: 기기의 '움직임 줄이기'나 게임 설정 */
+  const calm = () => still.matches || !!App.state.calm;
+  let T = null, gl = null, cam = null, world = null, lv = null, s = null, raf = 0, last = 0, clock = 0, paused = true, hudAt = 0, mapBase = null, quality = 1, slow = 0;
   const keys = new Set(), look = { id: null, x: 0, y: 0 }, stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
 
   /* ── 준비 ── */
   function init() {
     const g = $('hRamp').getContext('2d'); for (let i = 0; i < 64; i++) { g.fillStyle = Dose.css(1 - i / 63); g.fillRect(0, i, 1, 1); }
     $('hGoalIcon').innerHTML = icon('people'); $('hArrow').innerHTML = icon('arrow'); $('bJump').innerHTML = icon('jump') + '<span>점프</span>'; runButton(); $('bFull').innerHTML = icon('full'); $('bExit').innerHTML = icon('close');
-    controls(); resize(); new ResizeObserver(resize).observe($('visor')); xrButton(); soundButton(); moreButton();
+    controls(); applyPrefs(); resize(); new ResizeObserver(resize).observe($('visor')); xrButton(); soundButton(); moreButton();
   }
   /** 3D 화면 준비. 3D 파일(라이브러리, 사람 모델)은 훈련을 시작할 때 처음 불러온다(App.need3D) */
   function setup() {
@@ -30,7 +32,7 @@
   }
   function resize() {
     const v = $('visor'), w = v.clientWidth, h = v.clientHeight; if (!w || !h) return;
-    frame(w, h); if (!cam) return; if (gl) { gl.setPixelRatio(Math.min(devicePixelRatio || 1, w * h > 1.4e6 ? 1.25 : 1.6)); gl.setSize(w, h, false); }
+    frame(w, h); if (!cam) return; if (gl) { gl.setPixelRatio(Math.min(devicePixelRatio || 1, w * h > 1.4e6 ? 1.25 : 1.6) * quality); gl.setSize(w, h, false); }
     cam.aspect = w / h; cam.fov = cam.base = w < h ? 84 : 72; cam.updateProjectionMatrix(); if (world && gl) gl.render(world.scene, cam);
   }
   /** 고글 테두리: 발표자료 화면처럼 위는 살짝 볼록하고 아래 가운데가 올라온 모양 */
@@ -49,38 +51,47 @@
   }
   function clear() { if (world) { world.dispose(); world = null; } mapBase = null; }
 
+  /* ── 게임 설정: 기기에 저장하고 바로 적용한다. 첫 화면과 브리핑 창에 같은 것이 나온다 ── */
+  const PREFS = [['calm', '연출 차분하게', '흔들림과 번쩍임을 끄고 사이렌과 폭발음을 작게 한다'], ['big', '글자 크게', '훈련 화면과 배우기 화면의 글자를 키운다'], ['two', '두 손 조작(터치)', '원을 옆으로 밀면 옆으로 걷는다. 끄면 한 손으로 걷고 돌 수 있다']];
+  const prefs = short => `<div class="prefs">${PREFS.filter(([k]) => !short || k !== 'two').map(([k, name, how]) => `<label title="${how}"><input type="checkbox" data-p="${k}"${App.state[k] ? ' checked' : ''}><span>${name}${short ? '' : `<small>${how}</small>`}</span></label>`).join('')}</div>`;
+  function applyPrefs() { Snd.soft = calm(); document.body.classList.toggle('bigtext', !!App.state.big); }
+  addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.p; if (!k) return; App.state[k] = e.target.checked; App.save(); applyPrefs(); });
+
   /* ── 첫 화면: 멈춘 그림 한 장(img/home.webp)이라 3D 파일을 기다리지 않는다 ── */
   function home() {
     const sc = App.data.scenario.stages; s = null; clear(); stageClass(''); $('hud').hidden = true; $('veil').hidden = true; $('home').hidden = false; $('load').hidden = true; keys.clear();
     $('stages').innerHTML = ORDER.map((id, i) => { const r = App.state.stages[id]; return `<button data-i="${i}" class="c-${id}"><strong>${icon(ICON[id])}${sc[id].name}</strong><span>${sc[id].range}</span>${!r ? '<span>아직 하지 않음</span>' : id === 'tour' ? '<span>둘러봄</span>' : stars(r.stars)}</button>`; }).join('');
+    $('homePrefs').innerHTML = prefs(true);
     $('stages').querySelectorAll('button').forEach(b => b.onclick = () => { Snd.start(); brief(+b.dataset.i); });
     $('bStart').onclick = () => { Snd.start(); brief(Math.max(0, ORDER.findIndex(id => !App.state.stages[id]))); };
   }
   const stars = n => `<span class="stars" role="img" aria-label="별 3개 중 ${n}개">${[0, 1, 2].map(i => icon('star', i < n ? '' : 'off')).join('')}</span>`;
 
   /* ── 대화창 ── */
-  function panel(html) { $('panel').innerHTML = html; $('veil').hidden = false; $('panel').scrollTop = 0; $('panel').focus({ preventScroll: true }); if (s) keys.clear(); }
+  function panel(html, wide) { $('panel').innerHTML = html; $('panel').classList.toggle('wide', !!wide); $('veil').hidden = false; $('panel').scrollTop = 0; $('panel').focus({ preventScroll: true }); if (s) keys.clear(); }
   const closePanel = () => { $('veil').hidden = true; $('gl').focus && document.activeElement.blur(); };
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
 
   const KEYS = '<span><b>W A S D · ↑ ↓</b> 걷기</span><span><b>Shift 누른 채 이동</b> 달리기</span><span><b>R</b> 계속 달리기 켜고 끄기</span><span><b>마우스 끌기 · ← →</b> 둘러보기</span><span><b>스페이스</b> 점프</span><span><b>E</b> 상호작용</span><span><b>V</b> XR 켜고 끄기</span><span><b>I</b> 지도와 눈금 보기</span><span><b>C</b> 1인칭·3인칭</span>',
-    TOUCH = '<span><b>왼쪽 원</b> 걷기</span><span><b>달리기 버튼</b> 걷기·달리기 바꾸기</span><span><b>화면 끌기</b> 둘러보기</span><span><b>점프 버튼</b> 뛰어넘기</span><span><b>고글 버튼</b> XR 켜고 끄기</span><span><b>눈금 버튼</b> 지도와 눈금 보기</span><span><b>카메라 버튼</b> 1인칭·3인칭</span>';
+    TOUCH = '<span><b>왼쪽 원을 위로</b> 걷기</span><span><b>원을 옆으로</b> 그쪽으로 돌기(한 손 조작)</span><span><b>달리기 버튼</b> 걷기·달리기 바꾸기</span><span><b>화면 끌기</b> 둘러보기</span><span><b>점프 버튼</b> 뛰어넘기</span><span><b>고글 버튼</b> XR 켜고 끄기</span><span><b>눈금 버튼</b> 지도와 눈금 보기</span><span><b>카메라 버튼</b> 1인칭·3인칭</span>';
   /** 브리핑 창을 먼저 띄우고, 뒤에서 3D 화면을 준비한다. quick이면 창 없이 바로 시작한다 */
   function brief(i, quick) {
     const id = ORDER[i], c = App.data.scenario.stages[id]; clear(); closePanel(); $('home').hidden = true; $('hud').hidden = true; $('load').hidden = false; $('load').textContent = '고글을 켜는 중'; stageClass(id);
     lv = level(i); const st = lv.start, g = lv.goal;
-    const mine = s = { mode: 'brief', i, id, c, x: st.x, z: st.z, yaw: st.yaw, pitch: 0, ...Jump.make(), pace: 0, mx: 0, mz: 0, gait: 1, sprint: false, rate: lv.rate(st.x, st.z), dose: 0, sec: 0, track: [{ x: st.x, z: st.z }], trackAt: 0, tasks: {}, seen: [], entered: 0, inside: false, goal: g, goalName: id === 'tour' ? '견학 끝나는 곳' : '집결장소', team: (lv.team || []).map(p => ({ x: p.x, z: p.z, spot: p.spot, called: false })), xr: true, wind: 0, decon: 0, msgUntil: 0, bob: 0, right: 0, act: null, guide: null, guideAt: 0, booms: (lv.booms || []).slice(), calls: (c.calls || []).slice(), shoutAt: 6, beepAt: 0, run: 0 };
+    const mine = s = { mode: 'brief', i, id, c, x: st.x, z: st.z, yaw: st.yaw, pitch: 0, ...Jump.make(), pace: 0, mx: 0, mz: 0, gait: 1, sprint: false, rate: lv.rate(st.x, st.z), dose: 0, sec: 0, track: [{ x: st.x, z: st.z }], trackAt: 0, tasks: {}, seen: [], entered: 0, inside: false, goal: g, goalName: id === 'tour' ? '견학 끝나는 곳' : '집결장소', team: (lv.team || []).map(p => ({ x: p.x, z: p.z, spot: p.spot, called: false })), xr: true, wind: 0, decon: 0, msgUntil: 0, bob: 0, right: 0, act: null, guide: null, guideAt: 0, booms: (lv.booms || []).slice(), calls: (c.calls || []).slice(), shoutAt: 6, beepAt: 0, run: 0, log: [], logAt: 0, walked: 0, turned: 0, coach: App.state.coached ? 0 : 1 };
     s.guide = route();
-    const go = () => { closePanel(); s.mode = 'play'; if (world) world.live = true; $('visor').classList.add('live'); Snd.start(); if (lv.siren) Snd.siren(lv.siren); Snd.voice(c.radio); say(c.radio, 8); };
+    const go = () => { closePanel(); s.mode = 'play'; if (world) world.live = true; $('visor').classList.add('live'); Snd.start(); if (lv.siren) Snd.siren(lv.siren); Snd.voice(c.radio); cast(c.radio, 8); coach(); };
     if (!quick) {
       const tour = id === 'tour', far = lv.crisis > 1;
-      panel(`<h2 class="c-${id}">${c.name} · ${c.range}</h2>
-        <p class="key">${tour ? '사고가 없는 날에도 방사선은 있다. 얼마나 있는지 선량계로 확인해 보자.' : '선량 값은 모두 게임용 가상 값이다. 실제로는 방사선을 받아도 이 정도 양에서는 아무 느낌이 없고, 측정해야만 알 수 있다.'}</p>
+      panel(`<h2 class="c-${id}">${c.name} · ${c.range} <small class="nth">4단계 중 ${i + 1}번째</small></h2>
+        <p class="key">${tour ? '사고가 없는 날에도 방사선은 있다. 얼마나 있는지 선량계로 확인해 보자.' : '선량 값은 모두 게임용 가상 값이다. 실제 방사선은 느낌이 없어 측정해야만 안다.'}</p>
         <p>${esc(c.story)}</p>
-        <div class="cmp brief"><canvas id="bMap" class="site" width="1020" height="900" aria-label="발전소 부지 지도와 안내 경로"></canvas><ul class="todo">${lv.tasks.map(k => `<li>${icon(LABEL[k][1])}${taskName(k)}</li>`).join('')}${lv.limit ? `<li>${icon('run')}발령 후 ${minutes(lv.limit)}분 안에 집결</li>` : ''}</ul></div>
-        <details class="fold"><summary>조작키와 게임 설정 보기</summary><div class="keys">${$('visor').classList.contains('touch') ? TOUCH : KEYS}</div><p class="sub">게임 속 1초는 실제 ${lv.minutesPerSecond * 60}초로 계산한다. 부지는 공개된 APR1400 배치를 단순하게 만든 가상 발전소다.</p></details>
+        ${c.where ? `<ul class="where" aria-label="나와 가족이 있는 곳">${c.where.map(([who, at]) => `<li><b>${esc(who)}</b>${esc(at)}</li>`).join('')}</ul>` : ''}
+        ${lv.windShift ? `<p class="must">${esc(App.data.actions.windNote)}</p>` : ''}
+        <div class="cmp brief"><canvas id="bMap" class="site" width="1020" height="900" aria-label="발전소 부지 지도와 안내 경로"></canvas><div><ul class="todo">${lv.tasks.map(k => `<li>${icon(LABEL[k][1])}${taskName(k)}</li>`).join('')}${lv.limit ? `<li>${icon('run')}발령 후 ${minutes(lv.limit)}분 안에 집결</li>` : ''}</ul>${c.cause ? `<div class="plantnow"><p><b>무슨 일이 일어났나(지어낸 사고)</b> ${esc(c.cause)}</p><ul>${c.plant.map(t => `<li>${icon('check')}${esc(t)}</li>`).join('')}</ul></div>` : ''}</div></div>
+        <details class="fold"><summary>조작키와 게임 설정 보기</summary><div class="keys">${$('visor').classList.contains('touch') ? TOUCH : KEYS}</div>${prefs()}<p class="sub">게임 속 1초는 실제 ${lv.minutesPerSecond * 60}초로 계산한다. 부지는 공개된 APR1400 배치를 단순하게 만든 가상 발전소다.</p></details>
         <div class="row hold"><button class="main" id="pGo" disabled>불러오는 중</button><button class="pill" id="pBack">처음으로</button></div>
-        <p class="sub">부지 안 방송과 대사는 지어낸 것이다.${tour ? '' : ' 훈련 끝에 나오는 주민 행동요령은 공식 문구다.'}${far ? ' 불과 폭발음, 뛰는 사람들은 연출이며 큰 소리와 화면 흔들림이 나온다.' : ''}</p>`);
+        <p class="sub">부지 안 방송과 대사는 지어낸 것이다.${tour ? '' : ' 훈련 끝에 나오는 주민 행동요령은 공식 문구다.'}${far ? ' 불과 폭발음, 뛰는 사람들은 연출이며 소리와 화면 흔들림이 나온다. 위 설정의 \'연출 차분하게\'로 줄일 수 있다.' : ''}</p>`, true);
       drawMap($('bMap'), [{ pts: s.guide, color: '#3be477', w: 6 }], { me: true, labels: true }); on('pBack', leave);
     }
     App.need3D().then(() => new Promise(r => setTimeout(r, 40))).then(() => {
@@ -116,11 +127,13 @@
     let now = false; $('hTasks').innerHTML = lv.tasks.map(k => {
       let [t, ic] = LABEL[k], cls = '', done = s.tasks[k];
       if (k === 'restricted') { if (s.entered) { cls = 'bad'; t = `통제 구역 진입 ${s.entered}/${LIMIT_IN}회`; } }
-      else { if (k === 'team') t += ` ${s.team.filter(p => p.called).length}/${s.team.length}`; if (k === 'spots') t += ` ${s.seen.length}/${lv.spots.length}`; if (done) { cls = 'ok'; ic = 'check'; } else if (!now) { cls = 'now'; now = true; } }
+      else { if (k === 'team') t += ` ${s.team.filter(p => p.called).length}/${s.team.length}`; if (k === 'spots') t += ` ${s.seen.length}/${lv.spots.length}`; if (done) { cls = 'ok'; ic = 'check'; } else if (!now) { cls = 'now'; now = true; t = `<em>${lv.tasks.indexOf(k) + 1 - (lv.tasks.indexOf('restricted') >= 0 && lv.tasks.indexOf('restricted') < lv.tasks.indexOf(k) ? 1 : 0)}/${lv.tasks.filter(q => q !== 'restricted').length}</em>` + t; } }
       return `<li class="${cls}">${icon(ic)}${t}</li>`;
     }).join('');
   }
-  function say(t, sec, warn) { const m = $('hMsg'); m.textContent = t; m.className = 'on' + (warn ? ' warn' : ''); s.msgUntil = clock + (sec || 5); }
+  /** 화면 아래 자막. 안내 방송은 cast()로 보여 주어 누구의 말인지 구분한다 */
+  const cast = (t, sec, warn) => { say(t, sec, warn); $('hMsg').dataset.from = '안내 방송'; };
+  function say(t, sec, warn) { const m = $('hMsg'); m.textContent = t; delete m.dataset.from; m.className = 'on' + (warn ? ' warn' : ''); s.msgUntil = clock + (sec || 5); }
   function xrButton() { const v = !s || s.xr !== false; $('bXR').innerHTML = icon('goggles') + `<span>XR ${v ? '켜짐' : '꺼짐'}</span>`; $('bXR').setAttribute('aria-pressed', v); $('bXR').setAttribute('aria-label', 'XR 보기 ' + (v ? '끄기' : '켜기')); }
   /** 지도, 눈금, 모든 과제는 접어 두고 버튼(I)으로 편다. 처음에는 거리, 선량계, 지금 할 일만 보인다 */
   function moreButton() { const v = !!App.state.more; $('hud').classList.toggle('more', v); $('bMore').innerHTML = icon('monitor') + `<span>${v ? '정보 접기' : '정보 더 보기'}</span>`; $('bMore').setAttribute('aria-pressed', v); $('bMore').setAttribute('aria-label', v ? '지도와 눈금 접기' : '지도와 눈금 보기'); }
@@ -162,7 +175,9 @@
   function siteMap(cv) { const v = level(0); v.sources = []; drawMap(cv, [], { lv: v, s: { goal: { x: -99, z: -99 }, team: [], none: true }, labels: true }); mapBase = null; }
 
   function hud() {
-    $('dRate').textContent = Dose.num(s.rate); $('dSum').textContent = Dose.num(s.dose); $('dNote').textContent = Dose.xray(s.dose);
+    $('dRate').textContent = Dose.num(s.rate); $('dSum').textContent = Dose.num(s.dose); $('dNote').textContent = Dose.xray(s.dose); $('dState').textContent = Dose.state(s.rate, lv.background);
+    // 벽의 효과: 벽이 없을 때의 선량률과 견주어 보여 준다
+    const o = lv.openRate(s.x, s.z), cut = o / s.rate, wall = o > lv.background * 10 && cut >= 1.5; $('hWall').hidden = !wall; if (wall) $('hWall').innerHTML = `${icon('shield')}<span><b>벽이 막는 중</b>벽이 없다면 ${Dose.num(o)} µSv/h, 지금은 약 1/${Number(cut.toPrecision(cut < 10 ? 1 : 2)).toLocaleString('en-US')}</span>`; s.cut = wall ? cut : 1; s.open = o;
     if (lv.limit) { $('hTime').textContent = `발령 후 ${minutes(s.sec)}분 / ${minutes(lv.limit)}분`; $('hStage').classList.toggle('late', s.sec > lv.limit * .75); }
     const n = Dose.norm(s.rate, lv.scale); $('dRate').style.color = n > .6 ? '#ffd9a0' : ''; $('hNeedle').style.top = 100 - n * 100 + '%';
     const gx = s.goal.x - s.x, gz = s.goal.z - s.z; $('hDist').textContent = Math.round(Math.hypot(gx, gz)); $('hArrow').style.transform = `rotate(${Math.atan2(gx, -gz) + s.yaw}rad)`;
@@ -184,7 +199,7 @@
       try { v.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
     });
     const moveStick = e => { const dx = (e.clientX - stick.cx) / 48, dy = (e.clientY - stick.cy) / 48, L = Math.max(1, Math.hypot(dx, dy)); stick.x = dx / L; stick.y = dy / L; $('stick').firstChild.style.transform = `translate(${stick.x * 38}px,${stick.y * 38}px)`; };
-    v.addEventListener('pointermove', e => { if (e.pointerId === stick.id) moveStick(e); else if (e.pointerId === look.id && s) { const k = e.pointerType === 'mouse' ? .0042 : .0062; s.yaw -= (e.clientX - look.x) * k; s.pitch = Math.max(-1, Math.min(1, s.pitch - (e.clientY - look.y) * k)); look.x = e.clientX; look.y = e.clientY; } });
+    v.addEventListener('pointermove', e => { if (e.pointerId === stick.id) moveStick(e); else if (e.pointerId === look.id && s) { const k = e.pointerType === 'mouse' ? .0042 : .0062; s.yaw -= (e.clientX - look.x) * k; s.dragged = true; s.pitch = Math.max(-1, Math.min(1, s.pitch - (e.clientY - look.y) * k)); look.x = e.clientX; look.y = e.clientY; } });
     const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; $('stick').firstChild.style.transform = ''; } if (e.pointerId === look.id) look.id = null; }; v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
     // 누르는 순간 반응한다. 왼쪽 원을 잡고 걷는 동안 다른 손가락으로 누르면 브라우저가 click을 보내지 않기 때문이다. 키보드로 누른 click(detail 0)은 따로 받는다
     const press = (id, f) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); f(); }; b.onclick = e => { if (!e.detail) f(); b.blur(); }; };
@@ -210,22 +225,25 @@
     let v = 0;
     if (s.mode === 'play') {
       s.yaw += ((keys.has('tl') ? 1 : 0) - (keys.has('tr') ? 1 : 0)) * 2 * dt;
-      let f = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0) - stick.y, r = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0) + stick.x; const L = Math.hypot(f, r);
+      let f = (keys.has('f') ? 1 : 0) - (keys.has('b') ? 1 : 0), r = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0); const yaw0 = s.yaw0 === undefined ? s.yaw : s.yaw0;
+      if (stick.id !== null) { if (App.state.two) { f -= stick.y; r += stick.x; } else { f -= Math.sign(stick.y) * Math.min(1, Math.abs(stick.y) * 1.3); const a = Math.max(0, Math.abs(stick.x) - .2) / .8; s.yaw -= Math.sign(stick.x) * Math.pow(a, 1.3) * 2.1 * dt; } } // 한 손 조작: 위로 밀면 걷고 옆으로 밀면 그쪽으로 돈다
+      s.turned += Math.abs(s.yaw - yaw0); s.yaw0 = s.yaw; const L = Math.hypot(f, r);
       if (keys.has('jump')) jump();
       // 빠르기는 서서히 붙고 준다. 공중에서는 뛰던 힘이 남아 더 천천히 바뀐다
       const fast = running(), top = L > .08 ? (fast ? lv.speed : WALK) * Math.min(1, L) : 0; runButton(); if (fast && L > .08) s.ran = true;
       if (L > .08) { const sn = Math.sin(s.yaw), cs = Math.cos(s.yaw), k = s.ground || s.pace < 1 ? 1 : Math.min(1, dt * 5), x = (-sn * f + cs * r) / L, z = (-cs * f - sn * r) / L; s.mx += (x - s.mx) * k; s.mz += (z - s.mz) * k; }
       s.pace += (top - s.pace) * (1 - Math.exp(-dt * (!s.ground ? 2.2 : top > s.pace ? 7 : 11))); if (s.pace < .05) s.pace = 0;
-      if (s.pace) { const dx = s.mx * s.pace * dt, dz = s.mz * s.pace * dt, x0 = s.x, z0 = s.z; if (free(s.x + dx, s.z)) s.x += dx; if (free(s.x, s.z + dz)) s.z += dz; v = Math.hypot(s.x - x0, s.z - z0) / Math.max(dt, 1e-4); if (v > .4) s.face = Math.atan2(x0 - s.x, z0 - s.z); }
+      if (s.pace) { const dx = s.mx * s.pace * dt, dz = s.mz * s.pace * dt, x0 = s.x, z0 = s.z; if (free(s.x + dx, s.z)) s.x += dx; if (free(s.x, s.z + dz)) s.z += dz; v = Math.hypot(s.x - x0, s.z - z0) / Math.max(dt, 1e-4); if (v > .4) s.face = Math.atan2(x0 - s.x, z0 - s.z); s.walked += Math.hypot(s.x - x0, s.z - z0); }
       fall(dt); s.sec += dt; s.rate = lv.rate(s.x, s.z); s.dose += Dose.dose(s.rate, dt * lv.hoursPerSecond);
       s.trackAt += dt; if (s.trackAt > .25) { s.trackAt = 0; const p = s.track[s.track.length - 1]; if (Math.hypot(p.x - s.x, p.z - s.z) > .3) s.track.push({ x: s.x, z: s.z }); }
+      s.logAt += dt; if (s.logAt > .25) { s.log.push([s.sec, s.rate, s.x, s.z]); s.logAt = 0; } // 결과 화면의 선량률 그래프에 쓴다
       if (dt && Math.random() < dt * (.6 + 26 * Math.pow(Dose.norm(s.rate, lv.scale), 1.7))) Snd.tick();
-      crisis(dt, v); rules(dt);
+      crisis(dt, v); if (s.coach) coach(); rules(dt);
     } else s.rate = s.rate || lv.rate(s.x, s.z);
     s.bob += v * dt / stride(v); s.gait += ((s.ground && !s.prep ? 1 : 0) - s.gait) * Math.min(1, dt * 9);
     // 눈높이: 구를 때와 디딜 때 무릎만큼 낮아지고, 공중에서는 다리를 접으므로 발보다 덜 올라간다
-    s.lift = (s.lift || 0) + ((s.ground ? s.y : s.from + (s.y - s.from) * RISE) - (s.lift || 0)) * (s.ground ? Math.min(1, dt * 16) : 1); s.eye = s.lift + (calm ? 0 : s.dip * RISE);
-    cam.position.set(s.x, EYE + s.eye + (calm ? 0 : Math.sin(s.bob * Math.PI * 2) * .012 * Math.min(4.5, v) * s.gait), s.z); cam.rotation.set(s.pitch, s.yaw, 0); hands(v); body(dt, v); shake(dt, v);
+    s.lift = (s.lift || 0) + ((s.ground ? s.y : s.from + (s.y - s.from) * RISE) - (s.lift || 0)) * (s.ground ? Math.min(1, dt * 16) : 1); s.eye = s.lift + (calm() ? 0 : s.dip * RISE);
+    cam.position.set(s.x, EYE + s.eye + (calm() ? 0 : Math.sin(s.bob * Math.PI * 2) * .012 * Math.min(4.5, v) * s.gait), s.z); cam.rotation.set(s.pitch, s.yaw, 0); hands(v); body(dt, v); shake(dt, v);
     if (world) world.update(dt, clock, cam.position, s); if (clock - hudAt > .09 || dt === 0) { hudAt = clock; hud(); }
   }
   /** 한 걸음의 길이(m): 걸을 때는 짧고 달릴 때는 길다 */
@@ -244,21 +262,31 @@
   function crisis(dt, v) {
     const inside = lv.roofed(s.x, s.z), n = Dose.norm(s.rate, lv.scale), step = Math.floor(s.bob); s.run += (Math.min(1, v / lv.speed) - s.run) * Math.min(1, dt * 1.5);
     if (step !== s.step) { s.step = step; if (s.ground && !s.prep && v > .5) Snd.step(inside, v > 3 ? 1 : .55); } Snd.body(clock, s.run);
-    if (s.booms.length ? s.sec > s.booms[0][0] : lv.crisis > 2 && s.sec > (s.boomAt || 0) + 27) { const p = s.booms.length ? s.booms.shift()[1] : .55; s.boomAt = s.sec; Snd.boom(p); if (world) world.boom(p, s); if (!calm) { $('blk').style.setProperty('--p', p); $('blk').className = ''; void $('blk').offsetWidth; $('blk').className = 'on'; } }
+    if (s.booms.length && s.sec > s.booms[0][0]) { const p = s.booms.shift()[1]; s.boomed = s.boomed || 1; Snd.boom(p); if (world) world.boom(p, s); if (!calm()) { $('blk').style.setProperty('--p', p); $('blk').className = ''; void $('blk').offsetWidth; $('blk').className = 'on'; } }
     if (n > .6 && clock > s.beepAt) { s.beepAt = clock + Math.max(.16, .95 - 1.05 * n); Snd.tone([2350, 2350], 0, .07, .045); } $('hDose').classList.toggle('alarm', n > .6); // 100 µSv/h를 넘으면 선량계가 울린다
     const free = clock > s.msgUntil, touch = $('visor').classList.contains('touch');
-    if (free && !s.told && s.sec > 5 && s.id === 'tour' && s.track.length < 4) { s.told = true; say(touch ? '왼쪽 원을 끌어 걷고, 화면을 끌어 둘러보세요.' : 'W A S D로 걷고, 마우스를 누른 채 끌어 둘러보세요.', 7); }
-    else if (free && !s.ran && !s.told && s.sec > 5 && lv.crisis > 1) { s.told = true; say(touch ? '더 빨리 가려면 달리기 버튼을 누르세요.' : 'Shift를 누른 채 움직이면 달린다. R을 누르면 계속 달린다.', 5); } else if (s.calls.length && s.sec > s.calls[0][0] && free) { const [, t, until] = s.calls.shift(); if (!(until === 'wind' && s.wind)) { Snd.radio(); Snd.voice(t); say(t, 5.5); } }
+    if (free && s.boomed === 1) { s.boomed = 2; Snd.voice(s.c.boom); cast(s.c.boom, 8); } // 쿵 소리가 어디에서 났는지 차분하게 알린다
+    else if (free && !s.wallTold && s.cut >= 3 && s.sec > 9) { s.wallTold = true; say(`벽이 방사선을 막고 있다(차폐). 벽이 없다면 ${Dose.num(s.open)} µSv/h인 자리인데 지금은 ${Dose.num(s.rate)} µSv/h다.`, 7); }
+    else if (free && !s.ran && !s.told && !s.coach && s.sec > 5 && lv.crisis > 1) { s.told = true; say(touch ? '더 빨리 가려면 달리기 버튼을 누르세요.' : 'Shift를 누른 채 움직이면 달린다. R을 누르면 계속 달린다.', 5); } else if (s.calls.length && s.sec > s.calls[0][0] && free) { const [, t, until] = s.calls.shift(); if (!(until === 'wind' && s.wind)) { Snd.radio(); Snd.voice(t); cast(t, 6.5); } }
     else if (free && clock > s.shoutAt && world && lv.crisis > 1) { const o = world.npcs.concat(world.still.map(m => ({ m }))).find(o => o.m.visible && Math.hypot(o.m.position.x - s.x, o.m.position.z - s.z) < 9 && /wave|shout/.test(o.pts ? 'wave' : o.m.userData.idle)); if (o) { const L = App.data.scenario.shouts, t = L[(s.i * 2 + (s.shouts = (s.shouts || 0) + 1)) % L.length]; s.shoutAt = clock + 14 + s.shouts * 3; Snd.voice(t, true); say(`"${t}"`, 2.4); } else s.shoutAt = clock + 1; }
     if (lv.limit && !s.hurry && s.sec > lv.limit * .75 && free) { s.hurry = true; say(`집결 시간까지 ${minutes(lv.limit) - minutes(s.sec)}분 남았다. 초록 길을 따라가자.`, 6, true); }
   }
+  /** 첫 조작 안내: 걸어 보고, 둘러보면 끝난다. 한 번 해 보면 다음부터 나오지 않는다 */
+  function coach() {
+    const box = $('hCoach'), touch = $('visor').classList.contains('touch'), one = !App.state.two; if (!s || !s.coach) { box.hidden = true; $('stick').classList.remove('show'); return; }
+    if (s.coach === 1 && s.walked > 1.5) { s.coach = 2; s.turned = 0; } if (s.coach === 2 && s.turned > .5) { s.coach = 3; s.coachAt = s.sec; App.state.coached = true; App.save(); Snd.ok(); } if (s.coach === 3 && s.sec > s.coachAt + 3.5) { s.coach = 0; coach(); return; }
+    if (s.coached === s.coach) return; s.coached = s.coach; box.hidden = false; $('stick').classList.toggle('show', touch && s.coach === 1);
+    box.innerHTML = s.coach === 1 ? (touch ? '<b>① 왼쪽 아래 원을 위로 밀어 보세요</b>누르고 있는 동안 걷는다' : '<b>① <kbd>W</kbd> 또는 <kbd>↑</kbd>를 누르고 있어 보세요</b>누르고 있는 동안 앞으로 걷는다')
+      : s.coach === 2 ? (touch ? (one ? '<b>② 원을 왼쪽이나 오른쪽으로 밀어 보세요</b>그쪽으로 돈다. 화면을 끌어도 된다' : '<b>② 화면을 옆으로 끌어 보세요</b>고개를 돌려 둘러본다') : '<b>② <kbd>←</kbd> <kbd>→</kbd>를 누르거나 마우스를 누른 채 끌어 보세요</b>고개를 돌려 둘러본다')
+        : '<b>좋다. 이제 초록 길을 따라가면 된다</b>';
+  }
   /** 카메라 흔들림과, 뛸 때 넓어지는 시야 */
   function shake(dt, v) {
-    const p = world ? world.shake : 0, f = cam.base + (calm ? 0 : s.run * 6 + p * 3); if (Math.abs(cam.fov - f) > .02) { cam.fov = f; cam.updateProjectionMatrix(); } if (calm) return;
+    const p = world ? world.shake : 0, f = cam.base + (calm() ? 0 : s.run * 6 + p * 3); if (Math.abs(cam.fov - f) > .02) { cam.fov = f; cam.updateProjectionMatrix(); } if (calm()) return;
     const k = Math.min(1, v / 5) * (.3 + .7 * s.gait), a = s.bob * Math.PI; if (!third()) cam.rotation.x += (s.dip || 0) * .16; cam.rotation.z += Math.sin(a) * .0085 * k; if (!third()) cam.rotation.x += Math.abs(Math.sin(a)) * .006 * k;
     if (p) { const t = clock * 23; cam.rotation.x += Math.sin(t * 1.1) * .022 * p; cam.rotation.z += Math.sin(t * .83 + 1) * .026 * p; cam.position.y += Math.sin(t * 1.37 + 2) * .05 * p; } $('hud').style.transform = p > .02 ? `translate(${(Math.sin(clock * 41) * 7 * p).toFixed(1)}px,${(Math.sin(clock * 37 + 1) * 6 * p).toFixed(1)}px)` : '';
   }
-  function hush() { $('visor').classList.remove('live'); $('hDose').classList.remove('alarm'); $('hud').style.transform = ''; $('blk').className = ''; if (world) world.live = false; }
+  function hush() { $('hCoach').hidden = true; $('stick').classList.remove('show'); $('visor').classList.remove('live'); $('hDose').classList.remove('alarm'); $('hud').style.transform = ''; $('blk').className = ''; if (world) world.live = false; }
 
   /* ── 3인칭 시점: 어깨 너머에서 따라오는 카메라 ── */
   const CAM = { dist: 2.9, side: .62, up: .3, tilt: .08, pad: .26 }, third = () => !!App.state.view3 && !!s;
@@ -286,7 +314,7 @@
   function viewButton() { const on = !!App.state.view3; $('bView').innerHTML = icon('view') + `<span>${on ? 3 : 1}인칭</span>`; $('bView').setAttribute('aria-label', `지금 ${on ? 3 : 1}인칭 시점, 누르면 ${on ? 1 : 3}인칭`); }
   function toggleView() { if (!s || s.mode !== 'play') return; App.state.view3 = !App.state.view3; App.save(); s.camDist = s.camSide = 0; s.face = s.turn = s.yaw; viewButton(); }
 
-  function hands(v) { const k = s.bob || 0, g = s.gait === undefined ? 1 : s.gait, a = v ? Math.sin(k * Math.PI) * 15 * g : Math.sin(clock * 1.1) * 3, b = Math.abs(Math.sin(k * Math.PI)) * (v ? 14 : 0) * g - (s.dip || 0) * 160 - (s.ground === false ? Math.sin(Math.PI * s.u) * 34 : 0); if (calm) return; $('handL').style.transform = `translate(${a}px,${b + a * .3}px)`; $('handR').style.transform = `translate(${a}px,${b - a * .3}px)`; }
+  function hands(v) { const k = s.bob || 0, g = s.gait === undefined ? 1 : s.gait, a = v ? Math.sin(k * Math.PI) * 15 * g : Math.sin(clock * 1.1) * 3, b = Math.abs(Math.sin(k * Math.PI)) * (v ? 14 : 0) * g - (s.dip || 0) * 160 - (s.ground === false ? Math.sin(Math.PI * s.u) * 34 : 0); if (calm()) return; $('handL').style.transform = `translate(${a}px,${b + a * .3}px)`; $('handR').style.transform = `translate(${a}px,${b - a * .3}px)`; }
 
   function rules(dt) {
     // 통제 구역
@@ -304,9 +332,9 @@
     }
     // 바람 변화(적색비상)
     if (lv.windShift) {
-      const w = lv.windShift, q = w.area; if (!s.wind && s.x > q.x && s.x < q.x + q.w && s.z > q.z && s.z < q.z + q.d) { s.wind = 1; s.windAt = clock; s.switchAt = { x: s.x, z: s.z }; s.trackSwitch = s.track.length; s.guide = null; if (world) world.setGuide(null); s.goal = lv.goal2; s.goalName = '새 집결지'; $('hGoalName').textContent = s.goalName; if (world) world.setGoal(s.goal); say(s.c.wind, 7, true); Snd.siren(lv.siren); Snd.voice(s.c.wind); }
+      const w = lv.windShift, q = w.area; if (!s.wind && s.x > q.x && s.x < q.x + q.w && s.z > q.z && s.z < q.z + q.d) { s.wind = 1; s.windAt = clock; s.switchAt = { x: s.x, z: s.z }; s.trackSwitch = s.track.length; s.guide = null; if (world) world.setGuide(null); s.goal = lv.goal2; s.goalName = '새 집결지'; $('hGoalName').textContent = s.goalName; if (world) world.setGoal(s.goal); cast(s.c.wind, 7, true); Snd.siren(lv.siren); Snd.voice(s.c.wind); }
       if (s.wind === 1) { const k = Math.min(1, (clock - s.windAt) / w.seconds), a0 = App.data.levels.levels[s.i].plume.toDeg; if (!s.bakeAt || clock - s.bakeAt > .3 || k === 1) { s.bakeAt = clock; lv.plume.toDeg = a0 + (w.toDeg - a0) * k; lv.version = (lv.version || 0) + 1; if (world) world.refreshHeat(); } if (k === 1) { s.wind = 2; s.guide = route(); if (world) { world.setGuide(s.guide); world.turnCrowd(s.goal); } done('wind', s.c.rerouted); } }
-      if (s.wind === 2 && !s.tasks.decon) { const d = Math.hypot(s.x - lv.decon.x, s.z - lv.decon.z); if (d < 2) { if (!s.decon) say(s.c.decon, 3); s.decon += dt; if (s.decon > 2.4) done('decon', '검사를 마쳤다. 집결지로 들어가자.'); } else if (s.decon) s.decon = 0; }
+      if (s.wind === 2 && !s.tasks.decon) { const d = Math.hypot(s.x - lv.decon.x, s.z - lv.decon.z); if (d < 2) { s.decon += dt; if (s.decon > .4) { check(0); return; } } else s.decon = 0; }
     }
     // 길에서 벗어나면 안내선을 다시 그린다
     if (s.guide && clock - s.guideAt > .8) { s.guideAt = clock; let m = 1e9; for (const p of s.guide) m = Math.min(m, Math.hypot(p.x - s.x, p.z - s.z)); if (m > 6 || s.redo) { s.redo = false; s.guide = route(); if (world) world.setGuide(s.guide); } }
@@ -315,6 +343,12 @@
       const need = lv.tasks.find(k => ['station', 'spots', 'team', 'decon', 'wind'].includes(k) && !s.tasks[k]);
       if (need) { if (need !== 'wind' && clock > s.msgUntil) say(need === 'station' ? '먼저 로비 벽에 걸린 개인선량계를 받자.' : need === 'spots' ? '아직 듣지 않은 설명이 있다. 초록 길을 따라가면 들을 수 있다.' : need === 'team' ? '아직 부르지 못한 팀원이 있다.' : '먼저 오염검사 게이트를 지나야 한다.', 3, true); } else { s.tasks.goal = true; tasksHud(); s.mode = 'card'; keys.clear(); $('hAct').hidden = true; $('hInfo').hidden = true; $('visor').classList.remove('reading'); if (!s.xr) { s.xr = true; if (world) world.setXR(true); $('visor').classList.remove('noxr'); xrButton(); } say(s.c.done, 3); Snd.quiet(); hush(); Snd.ok(); const mine = s; setTimeout(() => { if (s === mine) s.id === 'tour' ? tourEnd() : card(0); }, 1500); }
     }
+  }
+  /** 오염검사: 재기 → 묻은 곳 찾기 → 벗고 씻기 → 다시 재기. 두 장비의 표시를 나란히 두어 피폭(받은 양)과 오염(묻은 것)의 차이를 보여 준다. 이 창이 열린 동안에는 시간이 가지 않는다 */
+  function check(n) {
+    s.mode = 'check'; const T = s.c.decon, end = n === T.length, G = [['재는 중', ''], ['반응 있음', 'hit'], ['씻는 중', ''], ['반응 없음', 'ok']][n];
+    panel(`<h2>오염검사 <small class="nth">${n + 1} / ${T.length + 1}</small></h2><div class="scan">${Learn.person(['scan', 'skin', 'wash', 'clean'][n])}<div class="gauges"><div class="${G[1]}"><span>오염검사기</span><strong>${G[0]}</strong><small>방사성물질이 묻었는지 본다</small></div><div><span>개인선량계</span><strong>${Dose.text(s.dose)}</strong><small>지금까지 받은 양. 씻어도 줄지 않는다</small></div></div></div><p class="key">${esc(end ? s.c.clean : T[n])}</p>${end ? `<p class="sub">겉옷을 벗는 것만으로 묻은 방사성물질의 최대 90%를 없앨 수 있다. 출처: ${App.cite(App.data.learn.sources.clean)}</p>` : ''}<div class="row"><button class="main" id="pGo">${['결과 보기', '겉옷 벗고 씻기', '다시 재기', '집결지로 가기'][n]}</button></div>`);
+    on('pGo', () => { if (!end) { Snd.tick(); check(n + 1); return; } s.mode = 'play'; closePanel(); keys.clear(); s.guideAt = 0; s.redo = true; done('decon', '검사를 마쳤다. 집결지로 들어가자.'); }); $('pGo').focus({ preventScroll: true });
   }
   /** 훈련이 중간에 멈춘 경우: 'time' 집결 시간을 넘겼다, 'zone' 통제 구역에 세 번 들어갔다. 다시 시작하면 같은 단계를 처음부터 한다 */
   function fail(kind) {
@@ -328,8 +362,17 @@
 
   /* ── 가족의 전화(선택지) ── 카드를 그리고 푸는 일은 js/cards.js가 한다. '전화 연습' 화면도 같은 카드를 쓴다 */
   function card(n) {
-    const all = s.c.cards; Snd.ring(); panel('<div id="pCard"></div>');
+    const all = s.c.cards; Snd.ring(); panel(`${n ? '' : '<p class="away">여기서부터는 발전소 밖에 있는 가족의 전화다. 나는 발전소에, 가족은 마을에 있으므로 할 일이 서로 다르다.</p>'}<div id="pCard"></div>`);
     Cards.show($('pCard'), all[n], { next: n + 1 < all.length ? '다음 전화 받기' : '결과 보기', answered: ok => { if (ok) { s.right++; Snd.ok(); } }, done: () => n + 1 < all.length ? card(n + 1) : result() });
+  }
+
+  /** 단계를 마친 뒤 보여 주는 핵심 정리(data/scenario.json의 learned) */
+  const learned = c => `<h3>이번 단계에서 알아 둘 것</h3><ul class="facts learned">${c.learned.map(([t, src]) => `<li>${esc(t)}<small>출처: ${esc(src)}</small></li>`).join('')}</ul>`;
+  /** 받은 양의 절반을 어디에서 얼마 동안 받았는지. 별을 못 받은 까닭을 알려 줄 때 쓴다 */
+  function hot() {
+    const L = s.log.slice().sort((a, b) => b[1] - a[1]), all = L.reduce((t, q) => t + q[1], 0); let sum = 0, n = 0, x = 0, z = 0; while (n < L.length && sum < all * .5) { const q = L[n++]; sum += q[1]; x += q[2] * q[1]; z += q[3] * q[1]; } if (!n) return '';
+    const near = lv.site.labels.map(([t, a, b]) => [t, Math.hypot(a - x / sum, b - z / sum)]).sort((a, b) => a[1] - b[1])[0][0];
+    return `받은 양의 ${Math.round(sum / all * 100)}%는 ${near} 근처의 선량률 ${Dose.num(L[n - 1][1])} µSv/h가 넘는 곳에서 ${Math.max(1, Math.round(n * .25))}초(가상 ${Math.max(1, Math.round(n * .25 * lv.minutesPerSecond))}분) 동안 받았다`;
   }
 
   /* ── 견학을 마친 화면 ── */
@@ -337,7 +380,7 @@
     s.mode = 'end'; const c = s.c, L = c.live; App.state.stages.tour = { done: true, dose: s.dose, sec: Math.round(s.sec) }; App.save();
     panel(`<h2>견학을 마쳤다</h2><p>${minutes(s.sec) || 1}분 동안 받은 자연방사선은 ${Dose.text(s.dose)}다. 사고가 없는 발전소의 선량률은 ${lv.background} µSv/h로, 서울의 평상시와 비슷하게 정했다.</p>
       <ul class="facts">${lv.spots.filter(p => p.id !== 'rate').map(p => `<li><b>${esc(p.name)}</b> ${esc(p.text)}</li>`).join('')}</ul>
-      <p class="sub">${esc(L.text)} <a href="${esc(L.url)}" target="_blank" rel="noopener">${esc(L.name)}</a></p>
+      ${learned(c)}<p class="sub">${esc(L.text)} <a href="${esc(L.url)}" target="_blank" rel="noopener">${esc(L.name)}</a></p>
       <div class="row"><button class="main" id="pNext">백색비상 훈련으로</button><button class="pill" id="pBack">처음으로</button></div><p class="sub">다음 훈련은 이곳 1호기 보조건물에서 시작되는 가상의 사고다.</p>`);
     on('pNext', () => brief(1)); on('pBack', leave);
   }
@@ -354,23 +397,29 @@
     } else R = [mine, { name: '초록 안내선대로 간 길', color: '#3be477', w: 5, ...chain('alara') }, { name: s.team.length ? '같은 자리를 들르는 짧은 길' : '가장 짧은 길', color: BLUE, dash: [14, 10], w: 5, ...chain('short') }];
     const main = lv.tasks.every(k => k === 'restricted' ? !s.entered : s.tasks[k]), all = s.right === s.c.cards.length, low = s.dose <= lv.doseGoal, n = low + main + all, max = Math.max(...R.map(r => r.dose)), old = App.state.stages[s.id], next = s.i < ORDER.length - 1;
     if (!old || n >= old.stars) App.state.stages[s.id] = { stars: n, dose: s.dose, sec: Math.round(s.sec), min: minutes(s.sec), right: s.right, cards: s.c.cards.length }; App.save();
-    const li = (ok, t) => `<li class="${ok ? '' : 'off'}">${icon('star')}<span>${t}</span></li>`, year = App.data.doses.items.find(d => /한국 평균/.test(d.name)), pc = s.dose / 1000 / year.mSv * 100;
+    const li = (ok, name, t, how) => `<li class="${ok ? '' : 'off'}">${icon('star')}<span><b>${name}</b> <i>${ok ? '받음' : '아직'}</i><br>${t}${ok || !how ? '' : `<br><small>${how}</small>`}</span></li>`, miss = lv.tasks.filter(k => k !== 'restricted' && !s.tasks[k]).map(taskName), year = App.data.doses.items.find(d => /한국 평균/.test(d.name)), pc = s.dose / 1000 / year.mSv * 100;
     panel(`<h2>${s.c.name} 훈련 결과</h2>
       <p class="key">오늘 받은 가상 선량 ${Dose.text(s.dose)} = ${Dose.xray(s.dose)}, 한국에서 1년 동안 받는 자연방사선의 ${pc >= .01 ? '약 ' + +pc.toPrecision(2) + '%' : '0.01% 미만'}</p>
-      <ul class="crit">${li(low, low ? `받은 양을 줄였다. 이 훈련의 기준 ${Dose.text(lv.doseGoal)}보다 적다` : `더 줄일 수 있었다. 초록 안내선을 따라가면 걸어서도 ${Dose.text(lv.doseGoal)}보다 적게 받는다`)}${li(main, s.entered ? `통제 구역에 ${s.entered}번 들어갔다` : main ? '할 일을 모두 마쳤다' : '마치지 못한 일이 있다')}${li(all, `전화 ${s.c.cards.length}통 중 ${s.right}통을 행동요령에 맞게 답했다`)}</ul>
+      <ul class="crit">${li(low, '받는 양 줄이기', low ? `이 훈련의 기준 ${Dose.text(lv.doseGoal)}보다 적게 받았다` : `기준 ${Dose.text(lv.doseGoal)}보다 많이 받았다. ${hot()}`, '선량률이 높은 곳은 멀리 돌거나 벽 뒤로 지나고, 머무는 시간을 줄인다. 초록 안내선을 따라가면 걸어서도 기준보다 적게 받는다')}${li(main, '안내에 따라 임무 마치기', main ? '할 일을 모두 마쳤고 통제 구역에 들어가지 않았다' : [s.entered ? `통제 구역에 ${s.entered}번 들어갔다` : '', miss.length ? `하지 않은 일: ${miss.join(', ')}` : ''].filter(Boolean).join('. '), s.entered ? '노란 선 안쪽은 선량률이 높은 곳이다. 가까워 보여도 돌아간다' : '화면 왼쪽의 할 일을 차례대로 마치면 받는다')}${li(all, '가족에게 행동요령 알려 주기', `전화 ${s.c.cards.length}통 중 ${s.right}통을 행동요령에 맞게 답했다`, "틀린 전화는 '전화 연습'에서 다시 풀 수 있다")}</ul>
       <div class="cmp"><canvas id="rMap" width="680" height="600"></canvas><div class="routes">${R.map(r => `<div style="--c:${r.color}"><b>${r.name}</b><span>${Math.round(r.len)} m · ${Dose.text(r.dose)}</span><i style="width:${Math.max(.6, r.dose / max * 100)}%"></i></div>`).join('')}<p class="sub">초록과 파란 길은 내 평균 빠르기로 잰 값이다. 지도는 밝은 색일수록 선량률이 높다.</p></div></div>
+      <details class="fold"><summary>선량률이 어떻게 변했는지 그래프로 보기</summary><canvas id="rArea" class="area" aria-label="시간에 따른 선량률 그래프"></canvas><p class="sub">색칠한 넓이가 받은 양 ${Dose.text(s.dose)}다. 짧은 시간마다 선량률 × 시간을 구해 더했다. 가로는 발령 뒤 가상 시간, 세로는 선량률이다.</p></details>
       <p>${esc(s.c.tip)} <small class="cite">출처: ${esc(s.c.tipSource)}</small></p>${App.risk(s.dose)}
+      ${learned(s.c)}${lv.windShift ? `<p class="must">${esc(App.data.actions.windNote)}</p>` : ''}
+      <div class="row"><button class="pill" id="pShare">결과 카드 만들기</button></div><p class="sub">${esc(App.data.actions.program)}</p>
       <div class="row hold"><button class="main" id="pNext">${next ? App.data.scenario.stages[ORDER[s.i + 1]].name + '으로 계속' : '실제 상황이라면'}</button><button class="pill" id="pAgain">다시 하기</button><button class="pill" id="pBack">처음으로</button></div>`);
-    drawMap($('rMap'), [R[2], R[1], R[0]], { fit: true }); const i = s.i; on('pNext', () => next ? brief(i + 1) : ending()); on('pAgain', () => brief(i)); on('pBack', leave);
+    drawMap($('rMap'), [R[2], R[1], R[0]], { fit: true }); const i = s.i, log = s.log.map(q => [q[0] * lv.minutesPerSecond, q[1]]), card = { id: s.id, stars: n, dose: s.dose, min: minutes(s.sec) }; on('pShare', () => Share.open(card));
+    $('rArea').parentNode.ontoggle = e => { if (e.target.open) Learn.area($('rArea'), log, '분'); }; on('pNext', () => next ? brief(i + 1) : ending()); on('pAgain', () => brief(i)); on('pBack', leave);
   }
   /** 마지막 화면: 실제 상황에서 안내를 받는 곳 */
   function ending() {
-    panel(`<h2>실제 상황이라면</h2><p>여기까지는 가상의 훈련이다. 실제 방사선 비상 때는 아래에서 오는 안내를 확인하고 그대로 따른다.</p>${Pages.notice()}<div class="row"><a class="main" href="#quiz">퀴즈와 설문으로</a><a class="pill" href="#learn">방사선 바로 알기</a><button class="pill" id="pBack">처음으로</button></div>`); on('pBack', leave);
+    panel(`<h2>실제 상황이라면</h2><p>여기까지는 가상의 훈련이다. 실제 방사선 비상 때는 아래에서 오는 안내를 확인하고 그대로 따른다.</p>${Pages.notice()}<p class="must">${esc(App.data.actions.program)}</p><div class="row"><a class="main" href="#quiz">퀴즈와 설문으로</a><a class="pill" href="#learn">방사선 바로 알기</a><button class="pill" id="pBack">처음으로</button></div>`); on('pBack', leave);
   }
 
   /* ── 화면 반복 ── */
-  function loop(t) { raf = requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; tick(dt); if (gl && world) gl.render(world.scene, cam); }
+  /** 느린 기기(1초에 24장이 안 되는 상태가 2초쯤 이어질 때)에서는 해상도를 한 단계씩 낮춘다. 화면 배치와 계산은 그대로다 */
+  function pace(d) { if (!s || s.mode !== 'play' || quality < .5 || !Game.adapt) return; slow = Math.max(0, slow + (d > .042 && d < .5 ? d : -d * 2)); if (slow > 2) { slow = 0; quality *= .8; resize(); } }
+  function loop(t) { raf = requestAnimationFrame(loop); const d = (t - last) / 1000 || 0, dt = Math.min(.05, d); last = t; pace(d); tick(dt); if (gl && world) gl.render(world.scene, cam); }
   function pause(p) { if (p === paused) return; paused = p; if (p) { cancelAnimationFrame(raf); keys.clear(); Snd.quiet(); hush(); s = null; closePanel(); clear(); $('hud').hidden = true; } else { last = performance.now(); raf = requestAnimationFrame(loop); } }
 
-  window.Game = { init, home, pause, brief, stars, siteMap, level, ORDER, SCORED, tick, get s() { return s; }, get lv() { return lv; }, get world() { return world; }, get gl() { return gl; }, keys, act, jump, toggleRun, toggleXR, toggleView, toggleMore, card, fail };
+  window.Game = { init, home, pause, brief, stars, siteMap, level, ORDER, SCORED, tick, get s() { return s; }, get lv() { return lv; }, get world() { return world; }, get gl() { return gl; }, keys, act, jump, toggleRun, toggleXR, toggleView, toggleMore, card, fail, check, adapt: true };
 })();

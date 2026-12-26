@@ -6,10 +6,13 @@
   App.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   try { Object.assign(App.state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 저장소를 못 쓰면 기록 없이 진행 */ }
   App.save = () => { try { localStorage.setItem(KEY, JSON.stringify(App.state)); } catch (e) { /* 무시 */ } };
-  App.reset = () => { App.state = empty(); App.save(); }; // 다음 사람이 화면을 옮기면 시작 전 설문부터 다시 묻는다
+  const KEEP = ['calm', 'big', 'two', 'view3', 'more']; // 기록을 지워도 남겨 두는 화면 설정
+  App.reset = () => { const old = App.state; App.state = empty(); for (const k of KEEP) if (k in old) App.state[k] = old[k]; App.save(); }; // 다음 사람이 화면을 옮기면 시작 전 설문부터 다시 묻는다
+  /** 이 기기에서 여러 사람이 답한 설문을 이름 없이 모아 둔 목록. 어디로도 보내지 않는다 */
+  App.log = { key: 'hyphen-drill-log', get() { try { return JSON.parse(localStorage.getItem(this.key) || '[]'); } catch (e) { return []; } }, set(v) { try { localStorage.setItem(this.key, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 
   /** 출처 이름, 원문 주소, 원문을 확인한 날짜 */
-  App.cite = s => `${s.url ? `<a href="${App.esc(s.url)}" target="_blank" rel="noopener">${App.esc(s.name)}</a>` : App.esc(s.name)}${s.checked ? ` (${s.checked} 원문 확인)` : ''}`;
+  App.cite = s => `${s.url ? `<a href="${App.esc(s.url)}" target="_blank" rel="noopener">${App.esc(s.name)}</a>` : App.esc(s.name)}${s.checked ? ` <span class="nw">(${s.checked} 원문 확인)</span>` : ''}`;
   /** 행동요령 문구와 출처 */
   App.quote = key => {
     const a = App.data.actions.actions[key], s = App.data.actions.sources[a.source];
@@ -35,9 +38,9 @@
   /* ── 화면 전환 ── */
   const PAGES = ['learn', 'wind', 'phone', 'quiz', 'record'];
   function route() {
-    const name = (location.hash.slice(1) || 'home').replace(/[^a-z]/g, ''), page = PAGES.includes(name);
+    const [name, sub] = (location.hash.slice(1) || 'home').replace(/[^a-z-]/g, '').split('-'), page = PAGES.includes(name);
     $('visor').hidden = !!page; $('page').hidden = !page; document.body.style.overflow = page ? '' : 'hidden';
-    if (page) { Game.pause(true); document.querySelectorAll('nav a').forEach(a => { const on = a.hash === '#' + name; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); Pages[name](); scrollTo(0, 0); }
+    if (page) { Game.pause(true); document.querySelectorAll('nav a').forEach(a => { const on = a.hash === '#' + name; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); Pages[name](sub); scrollTo(0, 0); }
     else { Game.pause(false); Game.home(); }
     if (!App.state.asked && $('ask').hidden) first();
   }
@@ -54,7 +57,7 @@
 
   async function start() {
     try {
-      const names = ['site', 'levels', 'scenario', 'actions', 'doses', 'terms', 'quiz'];
+      const names = ['site', 'levels', 'scenario', 'actions', 'doses', 'terms', 'quiz', 'learn'];
       const got = await Promise.all(names.map(n => fetch('data/' + n + '.json').then(r => { if (!r.ok) throw new Error(n); return r.json(); })));
       names.forEach((n, i) => App.data[n] = got[i]);
     } catch (e) {

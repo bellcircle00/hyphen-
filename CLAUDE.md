@@ -15,7 +15,7 @@
 - 가상 선량률은 백색 < 청색 < 적색 순서로 커지고, 부지 안 최댓값은 12 mSv/h를 넘기지 않는다. 백색비상과 견학에는 폭발, 불, 증기, 뛰는 사람을 넣지 않는다. 이 규칙들은 시험이 확인한다.
 - 발전소는 공개된 APR1400 배치를 단순하게 만든 가상 부지다. 특정 발전소의 도면이라고 쓰지 않는다.
 - 불, 폭발, 뛰는 사람들은 긴장감을 위한 연출이다. 선량 계산에 쓰지 않고, 연출이라는 화면 설명을 지우지 않는다. 깜박임은 1초에 3번을 넘기지 않는다.
-- 게임 속 선량(`data/levels.json`)은 가상 값이다. 화면에서 가상 값이라는 설명을 지우지 않는다.
+- 게임 속 선량(`data/levels.json`)은 가상 값이다. 화면에서 가상 값이라는 설명을 지우지 않는다. `hvlPerMeter` 5도 가상 값이므로 실제 콘크리트의 값처럼 쓰지 않는다.
 - "안전하다/위험하다"는 판정 문구를 쓰지 않고 비교 기준을 함께 보여준다. 의약품은 "지자체 안내에 따름"으로만 쓴다.
 - 초보자 프로젝트이므로 코드에 한국어 주석을 단다.
 
@@ -27,7 +27,8 @@
 | `data/site.json` | 발전소 부지(340×300 m): 건물·벽·울타리·낮은 장애물의 위치와 크기, 건물 설명(`guide`) |
 | `data/levels.json` | 견학·백색·청색·적색의 출발점, 집결지, 선원, 바람, 별 기준, 시간 제한, 연출의 자리. `common`은 네 단계가 함께 쓰는 값 |
 | `models/` | 사람 겉모양·뼈대·동작(`people.json`)과 그림. 점프 동작은 CMU Motion Capture Database, 나머지는 Microsoft Rocketbox, MIT |
-| `data/actions.json`, `data/doses.json`, `data/terms.json`, `data/quiz.json` | 행동요령과 안내 받는 곳, 선량 비교, 용어 풀이, 퀴즈·설문 |
+| `data/actions.json`, `data/doses.json`, `data/terms.json`, `data/quiz.json` | 행동요령과 안내 받는 곳·반드시 보이는 안내문(`program`, `windNote`), 선량 비교, 용어 풀이, 퀴즈·설문 |
+| `data/learn.json` | 배우기 화면의 글, 숫자, 출처 |
 | `js/dose.js`, `js/plume.js`, `js/path.js` | 역제곱·차폐·시간과 표시 단위, 가우시안 플룸, 경로 계산 |
 | `js/world.js` | 3D 건물·차량·히트맵, 내 캐릭터의 고글 |
 | `js/jump.js` | 점프의 높이와 시간(발 구르기 → 공중 → 딛기). 주인공과 다른 사람들이 함께 쓴다 |
@@ -35,10 +36,13 @@
 | `js/crisis.js`, `js/sound.js` | 불·증기·경광등·폭발 연출, 사이렌·방송·발소리·숨소리 |
 | `js/game.js` | 조작, 걷기·달리기, 1·3인칭 카메라, 임무와 훈련 규칙, HUD, 견학 설명, 결과 |
 | `js/cards.js` | 가족의 전화 카드 |
-| `js/pages.js` | 방사선 바로 알기, 바람과 대피, 전화 연습, 퀴즈, 내 기록 |
+| `js/learn.js` | 방사선 바로 알기의 일곱 갈래, 선량률 그래프(`Learn.area`), 사람 그림 |
+| `js/share.js` | 결과 카드 그림, 보내기·저장 |
+| `js/pages.js` | 바람과 대피, 전화 연습, 퀴즈, 내 기록(설문 비교, 응답 모으기, CSV) |
 | `js/app.js` | 데이터 읽기, 화면 전환(#이름), 시작 전 설문, 용어 풀이 창, 저장, 3D 파일을 늦게 불러오기 |
 | `docs/code-guide.md` | 파일별 역할과 선량 계산 흐름 설명 한 장 |
+| `docs/model-review.md`, `docs/sources.md` | 계산 모델의 가정·한계·독립 시험·미검증 목록, 출처 목록과 자료마다 값이 다른 까닭 |
 
 ## 확인
 - 실행: `python -m http.server` 후 http://localhost:8000 (파일을 더블클릭하면 JSON을 읽지 못한다)
-- 물리·지도 검증: `node --test tests/physics.test.js` (지도나 선원을 바꾸면 반드시 돌린다)
+- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임을 본다

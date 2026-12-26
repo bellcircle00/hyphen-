@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   const Snd = window.Snd = {
-    ctx: null, on: true, click: null, noise: null, out: null, loops: [], breathAt: 0, inhale: false,
+    ctx: null, on: true, soft: false, // soft: '연출 차분하게'를 켜면 사이렌과 폭발음을 작게 한다
+    click: null, noise: null, out: null, loops: [], breathAt: 0, inhale: false,
     start() {
       if (this.ctx || !this.on) return;
       try {
@@ -22,13 +23,13 @@
     siren(level) {
       this.quiet(); if (!this.ready()) return; const c = this.ctx, a = c.currentTime, o = c.createOscillator(), o2 = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), g = c.createGain(), hum = c.createBufferSource(), hf = c.createBiquadFilter(), hg = c.createGain();
       o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = [0, 430, 560, 640][level]; o2.frequency.value = o.frequency.value * 1.006; l.frequency.value = [0, .28, .34, .42][level]; lg.gain.value = [0, 90, 190, 270][level]; l.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = .7;
-      g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.075, a + .8); g.gain.setValueAtTime(.075, a + 5); g.gain.linearRampToValueAtTime(.02 + level * .004, a + 9); o.connect(f); o2.connect(f); f.connect(g).connect(this.out);
+      const k = this.soft ? .35 : 1; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.075 * k, a + .8); g.gain.setValueAtTime(.075 * k, a + 4); g.gain.linearRampToValueAtTime((.014 + level * .002) * k, a + 8); o.connect(f); o2.connect(f); f.connect(g).connect(this.out);
       hum.buffer = this.noise; hum.loop = true; hf.type = 'lowpass'; hf.frequency.value = 130 + level * 40; hg.gain.value = .1 + level * .05; hum.connect(hf).connect(hg).connect(this.out); // 낮게 깔리는 울림
       for (const x of [o, o2, l, hum]) { x.start(); this.loops.push(x); }
     },
     quiet() { for (const x of this.loops) try { x.stop(); } catch (e) { /* 이미 멈춤 */ } this.loops = []; this.hush(); },
     /** 폭발과 흔들림 */
-    boom(p) { this.burst('lowpass', 240, 32, 2.6, 1.5 * p, .5); this.burst('lowpass', 900, 90, .5, .8 * p, .5); this.burst('bandpass', 2400, 500, 1.5, .14 * p, .7, .25); this.tone([72, 26], 0, 1.4, .5 * p); },
+    boom(p) { if (this.soft) p *= .25; this.burst('lowpass', 240, 32, 2.6, 1.5 * p, .5); this.burst('lowpass', 900, 90, .5, .8 * p, .5); this.burst('bandpass', 2400, 500, 1.5, .14 * p, .7, .25); this.tone([72, 26], 0, 1.4, .5 * p); },
     spark(v) { for (let i = 0; i < 4; i++) this.burst('highpass', 3200, 5200, .05, .2 * v, 1, i * .07 + Math.random() * .04); },
     step(inside, v) { this.burst('lowpass', inside ? 620 : 420, 110, .1, 1.1 * v, .8); this.burst('bandpass', inside ? 2100 : 1500, 900, .05, .3 * v, 1.2); },
     /** 뛸수록 거칠어지는 숨소리 */
