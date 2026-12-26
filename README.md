@@ -85,7 +85,7 @@ GitHub Pages에 올릴 때는 이 폴더 내용을 그대로 저장소 맨 위�
 - [ ] 흉부 X선 1회는 강의자료 0.1 mSv, 영국 UKHSA 0.014 mSv, 식약처 0.2~0.5 mSv로 서로 다르다. 게임은 강의자료 값을 쓴다. 질문을 받으면 이 차이를 설명하기
 - [ ] 추가 암 위험은 모든 나이·성별의 평균 계수로 구한 대략적인 추정이다. 적은 양에서도 비례한다는 가정(LNT)이 들어 있다는 점을 함께 설명하기
 - [ ] 역제곱·차폐·플룸 계산을 교재와 대조하기(독립 시험은 했다. 남은 것은 `docs/model-review.md` 4절)
-- [ ] `docs/sources.md` 4절의 기관(원안위, KINS, 한수원, IAEA 등) 원문과 대조하기
+- [ ] `docs/sources.md` 4절에 남은 자료(원안위·KINS의 주민 안내, ICRP 103·118 전문) 확인하기
 - [ ] 실제 휴대폰에서 속도와 조작 확인하기
 
 3D 라이브러리: three.js r159 (MIT, `lib/three-LICENSE.txt`). 사람 모델과 동작: Microsoft Rocketbox (MIT, `models/LICENSE.txt`, https://github.com/microsoft/Microsoft-Rocketbox)에서 7명과 동작을 골라 웹용으로 줄였다. 점프 동작 2개(달리며 넘기, 제자리)는 CMU Motion Capture Database(mocap.cs.cmu.edu, 49번·16번 연기자)의 녹화를 이 모델에 맞게 옮겼다. 장갑 낀 손 그림은 여름학교 발표자료 이미지에서 가져왔다.

@@ -19,7 +19,11 @@
     "stay": { "name": "영국 보건안보청(UKHSA), What to do in a radiation emergency", "year": 2024, "url": "https://www.gov.uk/government/publications/radiation-emergencies-information-for-the-public/what-to-do-in-a-radiation-emergency", "checked": "2026-12-26" },
     "protect": { "name": "경주시청 원자력 안전, 주민보호체제", "year": 2026, "url": "https://www.gyeongju.go.kr/gersi/page.do?mnu_uid=4354", "checked": "2026-12-26" },
     "law3": { "name": "국가법령정보센터, 방사능방재법 시행령 별표 3 방사선비상의 종류에 대한 기준", "year": 2021, "url": "https://www.law.go.kr/LSW/flDownload.do?flSeq=166017353", "checked": "2026-12-26" },
-    "law4": { "name": "국가법령정보센터, 방사능방재법 시행규칙 별표 4 긴급 주민 보호 조치의 결정기준", "year": 2021, "url": "https://www.law.go.kr/LSW/flDownload.do?flSeq=166441777", "checked": "2026-12-26" }
+    "law4": { "name": "국가법령정보센터, 방사능방재법 시행규칙 별표 4 긴급 주민 보호 조치의 결정기준", "year": 2021, "url": "https://www.law.go.kr/LSW/flDownload.do?flSeq=166441777", "checked": "2026-12-26" },
+    "unscear": { "name": "유엔방사선영향과학위원회(UNSCEAR), 2024년 보고서 2권 부속서 B 179·180쪽", "year": 2025, "url": "https://www.unscear.org/unscear/uploads/documents/unscear-reports/UNSCEAR_2024_Report_Vol.II.pdf", "checked": "2026-12-26" },
+    "who": { "name": "세계보건기구(WHO), Ionizing radiation and health effects", "year": 2023, "url": "https://www.who.int/news-room/fact-sheets/detail/ionizing-radiation-and-health-effects", "checked": "2026-12-26" },
+    "nist": { "name": "미국 표준기술연구소(NIST), X-Ray Mass Attenuation Coefficients, Concrete(Ordinary)", "url": "https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/concrete.html", "checked": "2026-12-26" },
+    "iaea": { "name": "국제원자력기구(IAEA), Actions to Protect the Public in an Emergency due to Severe Conditions at a Light Water Reactor(EPR-NPP Public Protective Actions) 6·13쪽", "year": 2013, "url": "https://www-pub.iaea.org/MTCD/Publications/PDF/EPR-NPP_PPA_web.pdf", "checked": "2026-12-26" }
   },
   "tabs": [["basic", "방사선이란"], ["dose", "양과 단위"], ["body", "몸에 미치는 영향"], ["less", "받는 양 줄이기"], ["plant", "원자력발전소"], ["act", "비상 때 행동"], ["ask", "자주 묻는 질문"]],
 
@@ -52,6 +56,7 @@
     "lead": "방사선은 사고가 없어도 어디에나 있다. 세계 평균으로 1년에 2.4 mSv를 받는다.",
     "list": [["공기 속 라돈", 1.2, "땅과 건물에서 나오는 기체. 환기하면 줄어든다"], ["땅에서 나오는 감마선", 0.5, "화강암이 많은 곳(한국, 핀란드)이 높다"], ["우주선", 0.4, "높은 곳일수록 많다"], ["음식과 몸속", 0.3, "칼륨-40, 탄소-14. 몸 안에 늘 약 4,000 Bq가 있다"]],
     "source": ["강의자료 40쪽(UNSCEAR 값 인용)"],
+    "renew": { "text": "유엔방사선영향과학위원회(UNSCEAR)는 2024년 보고서에서 세계 평균을 약 3.0 mSv로 새로 추정했다(라돈 등 1.8, 음식 0.5, 땅 0.4, 우주선 0.3). 자연방사선이 실제로 늘어난 것이 아니라 조사한 자료가 많아지고 계산 방법이 나아졌기 때문이라고 설명한다. 이 페이지는 강의자료와 식약처가 쓰는 2.4 mSv로 비교한다.", "source": ["unscear"] },
     "facts": [
       ["자연과 인공은 생긴 까닭이 다르다", "우라늄-238과 칼륨-40은 지구가 생길 때부터 있었고, 세슘-137은 원자로에서 생긴다. 이것은 어디서 왔는지의 차이다."],
       ["방사선 자체의 성질은 같은 잣대로 본다", "몸에 미치는 영향은 자연인지 인공인지가 아니라 방사선의 종류와 받은 양으로 따진다. 자연방사선이라고 해가 없는 것도, 인공방사선이라고 해로운 것도 아니다. 땅에서 나오는 라돈은 자연에 있지만 줄이는 것이 좋고, 병원의 X선은 인공이지만 이득이 클 때 쓴다."]
@@ -102,9 +107,9 @@
     "source": ["modes", "강의자료 35·36쪽"]
   },
   "twoKinds": {
-    "random": { "name": "확률적 영향", "eg": "암", "list": ["받은 양이 늘면 생길 확률이 커진다. 병의 심한 정도가 양에 따라 정해지는 것은 아니다.", "방사선방호에서는 아주 적은 양에서도 확률이 조금 늘어난다고 가정한다(LNT).", "100~200 mSv보다 적은 양에서는 늘어난 몫이 작아 통계로 가려내기 어렵다. 영향이 없다고 확인됐다는 뜻도, 있다고 확인됐다는 뜻도 아니다."] },
+    "random": { "name": "확률적 영향", "eg": "암", "list": ["받은 양이 늘면 생길 확률이 커진다. 병의 심한 정도가 양에 따라 정해지는 것은 아니다.", "방사선방호에서는 아주 적은 양에서도 확률이 조금 늘어난다고 가정한다(LNT).", "100~200 mSv보다 적은 양에서는 늘어난 몫이 작아 통계로 가려내기 어렵다. 영향이 없다고 확인됐다는 뜻도, 있다고 확인됐다는 뜻도 아니다.", "어릴 때 CT를 찍은 사람들을 조사한 최근 연구 가운데는 50~100 mSv에서도 암 위험이 늘 수 있다고 본 것이 있다."] },
     "sure": { "name": "결정론적 영향(조직반응)", "eg": "피부 손상, 혈액세포 감소", "list": ["세포가 한꺼번에 많이 손상될 때 나타난다. 이 양을 넘어야 증상이 나타난다는 문턱(발단선량)이 있다.", "문턱을 넘으면 양이 늘수록 증상이 심해진다.", "병원 검사나 이 게임에서 나오는 양보다 훨씬 많은 양을 짧은 시간에 받았을 때의 이야기다."] },
-    "source": ["effects"]
+    "source": ["effects", "who"]
   },
   "acute": {
     "list": [["일시적 불임(고환)", "약 0.1 Gy"], ["혈액을 만드는 기능 저하(골수)", "약 0.5 Gy"], ["일시적 탈모(피부)", "약 4 Gy"]],
@@ -126,6 +131,13 @@
     "source": ["clean"]
   },
   "wall": "방사선을 절반으로 줄이는 두께(반가층)는 방사선의 에너지와 막는 물질의 종류, 밀도에 따라 다르다. 게임에서 콘크리트 1 m를 반가층 5겹으로 계산하는 것은 벽의 효과를 색으로 보이려고 정한 가상 값이며, 실제 콘크리트에 두루 쓸 수 있는 값이 아니다.",
+  "windWhy": { "title": "바람 반대쪽이면 괜찮을까", "text": "이 그림만 보고 그렇게 정하면 안 된다. 방사성물질이 언제, 어느 쪽으로, 얼마나 오래 나올지는 미리 알 수 없고, 나오는 동안 바람이 바뀔 수도 있다. 그래서 국제원자력기구(IAEA)는 발전소에서 가까운 곳의 보호조치를 모든 방향에서 하도록 권한다. 바람 예측은 한꺼번에 대피하기 어려울 때 먼저 움직일 곳을 고르는 데 참고한다.", "source": ["iaea"] },
+  "concrete": {
+    "lead": "실제 콘크리트에서 감마선이 절반으로 줄어드는 두께를 계산하면 이렇다. 게임의 벽은 20 cm마다 절반이므로 실제보다 덜 막는 쪽으로 정한 값이다.",
+    "density": 2.3, "list": [[0.6, 0.08236], [1.25, 0.05807], [6, 0.02697]],
+    "note": "NIST의 질량감쇠계수와 밀도 2.3 g/cm³로 계산했다. 콘크리트 안에서 튕겨 나와 다시 더해지는 방사선을 뺀 값이므로, 실제로 필요한 두께는 이보다 두껍다. 중성자에는 쓸 수 없다.",
+    "source": ["nist"]
+  },
 
   "power": {
     "lead": "원자력발전은 물을 끓여 터빈을 돌린다. 화력발전과 다른 점은 열을 내는 곳이다. 단계를 눌러 따라가 보세요.",

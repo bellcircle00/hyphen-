@@ -75,7 +75,7 @@
           <div class="three">${w.list.map(x => `<div><h3>${esc(x.name)}</h3><p class="act">${esc(x.like)}</p><p>${esc(x.text)}</p></div>`).join('')}</div></div>
         <p class="must">${esc(w.lid)}</p>${src(w.source)}</section>
       <section><h2>무엇으로 막을 수 있을까</h2><p>${esc(r.lead)}</p>${seg('wSeg', r.walls.map(x => x.name), '막는 물건')}<div class="lab"><canvas id="cvR" aria-label="종류별 방사선이 고른 물건에 막히는 그림"></canvas><div class="ctl"><div class="read" style="border:0"><p id="wT" role="status"></p></div></div></div>${src(r.source, r.note)}</section>
-      <section><h2>자연방사선은 어디에서 오나</h2><p>${esc(n.lead)}</p><div class="bars">${n.list.map(([name, v, t]) => `<div><p>${esc(name)}<small>${esc(t)}</small></p><div><i style="width:${v / top * 78}%"></i><b>${v} mSv</b></div></div>`).join('')}</div>${src(n.source, '1년에 받는 양(세계 평균)이다.')}
+      <section><h2>자연방사선은 어디에서 오나</h2><p>${esc(n.lead)}</p><div class="bars">${n.list.map(([name, v, t]) => `<div><p>${esc(name)}<small>${esc(t)}</small></p><div><i style="width:${v / top * 78}%"></i><b>${v} mSv</b></div></div>`).join('')}</div>${src(n.source, '1년에 받는 양(세계 평균)이다.')}<p>${esc(n.renew.text)}</p>${src(n.renew.source)}
         <h2 style="margin-top:40px">자연방사선과 인공방사선</h2>${facts(n.facts)}${src(n.factSource)}</section>`;
     },
     run() {
@@ -149,14 +149,15 @@
   /* ── ④ 받는 양 줄이기 ── */
   TAB.less = {
     html() {
-      const s = D().shelter, c = D().clean;
+      const s = D().shelter, c = D().clean, k = D().concrete, cm = mu => Math.LN2 / (mu * k.density); // 반가층(cm) = ln2 ÷ (질량감쇠계수 × 밀도)
       return `<section><h2>시간, 거리, 차폐로 선량이 달라진다</h2><p>슬라이더를 움직여 보세요. 왼쪽 선원에서 1 m 떨어진 곳에 가림막 없이 60분 있을 때를 100으로 놓았다. 받는 양을 이렇게 줄이는 것이 ALARA 원칙이다.</p>${terms(['alara', 'hvl', 'rate'])}
         <div class="lab"><canvas id="cvT" aria-label="선원, 가림막, 사람의 위치와 선량 분포 그림"></canvas><div class="ctl">
           <label><span>시간 <output id="oT"></output></span><input type="range" id="rT" min="5" max="60" step="5" value="30"></label>
           <label><span>거리 <output id="oD"></output></span><input type="range" id="rD" min="1" max="10" step="0.5" value="3"></label>
           <label><span>차폐 <output id="oS"></output></span><input type="range" id="rS" min="0" max="6" step="1" value="1"></label>
           <div class="read"><strong id="oR"></strong><p>기준을 100으로 놓은 상대 선량</p></div></div></div>
-        <p class="eq" id="oE"></p><p class="must">${esc(D().wall)}</p><p class="src">점선원의 역제곱 법칙과 반가층(선량률을 절반으로 줄이는 두께)으로 계산한 상대값이다. 시간, 거리, 차폐의 관계는 원자력과AI입문 강의자료 7쪽과 38쪽에 있다. 가림막에서 튕겨 나오는 방사선은 넣지 않았으므로 실제로는 이보다 덜 줄어든다.</p></section>
+        <p class="eq" id="oE"></p><p class="must">${esc(D().wall)}</p><p class="src">점선원의 역제곱 법칙과 반가층(선량률을 절반으로 줄이는 두께)으로 계산한 상대값이다. 시간, 거리, 차폐의 관계는 원자력과AI입문 강의자료 7쪽과 38쪽에 있다. 가림막에서 튕겨 나오는 방사선은 넣지 않았으므로 같은 겹수라도 실제로는 이보다 덜 줄어든다.</p>
+        <h3 class="sm">실제 콘크리트와 견주기</h3><p>${esc(k.lead)}</p><div class="wide"><table class="tbl"><thead><tr><th>감마선의 에너지</th><th>절반이 되는 콘크리트 두께</th></tr></thead><tbody>${k.list.map(([e, mu]) => `<tr><td>${e} MeV</td><td>약 ${cm(mu).toFixed(1)} cm</td></tr>`).join('')}<tr><td>게임의 벽</td><td>${100 / App.data.levels.common.hvlPerMeter} cm (가상 값)</td></tr></tbody></table></div>${src(k.source, k.note)}</section>
       <section><h2>실내에 들어가면 얼마나 줄어들까</h2><p>${esc(s.lead)}</p>
         <div class="ctl flat"><label><span>바깥 선량률 <output id="sR"></output></span><input type="range" id="rR" min="0" max="6" step="1" value="3"></label><label><span>머무는 시간 <output id="sH"></output></span><input type="range" id="rH" min="1" max="48" step="1" value="12"></label></div>
         <div class="bars" id="sB" role="status"></div><p class="must">${esc(s.air.text)}</p>${src(s.source, s.note)}</section>
@@ -213,7 +214,7 @@
       return `<section><h2>비상 단계마다 할 일이 다르다</h2><div class="three">${Game.SCORED.map(id => `<div><h3 class="c-${id}">${S[id].name}</h3><p>${esc(A.actions[id].range)}</p><p class="act">${esc(A.actions[id].text)}</p></div>`).join('')}</div><p class="src">단계의 범위와 주민의 행동요령이다. 백색비상의 범위를 법령은 '원자력시설의 건물 내', 도봉구청은 '원자로건물 내부'라고 적는다. 훈련은 법령을 따랐다. 출처: ${App.cite(A.sources.dobong)}, ${App.cite(D().sources.law3)}</p></section>
       <section><h2>있는 곳에 따라 다르다</h2><div class="wide"><table class="tbl"><thead><tr><th>있는 곳</th><th>하는 일</th><th>덧붙임</th></tr></thead><tbody>${D().who.map(r => `<tr>${r.map((t, i) => i ? `<td>${esc(t)}</td>` : `<th scope="row">${esc(t)}</th>`).join('')}</tr>`).join('')}</tbody></table></div></section>
       <section><h2>옥내대피와 대피</h2><p>${esc(m.lead)}</p><div class="two">${m.list.map(x => `<div><h3>${esc(x.name)}</h3><p>${esc(x.text)}</p><p class="cite">${esc(x.when)}</p></div>`).join('')}</div><p class="must">${esc(m.note)}</p>${src(m.source)}</section>
-      <section><h2>상황별 행동요령</h2>${[['실내로 대피하라는 안내를 받았을 때', 'window'], ['집이 멀 때', 'outside'], ['집에 들어왔을 때', 'wash'], ['대피하라는 안내를 받았을 때', 'leave'], ['가족이 학교에 있을 때', 'school'], ['가족의 안부가 궁금할 때', 'meet'], ['대피소에 도착했을 때', 'shelter']].map(([t, k]) => `<h3 class="sm">${t}</h3>${App.quote(k)}`).join('')}</section>
+      <section><h2>상황별 행동요령</h2>${[['실내로 대피하라는 안내를 받았을 때', 'window'], ['집이 멀 때', 'outside'], ['집에 들어왔을 때', 'wash'], ['대피하라는 안내를 받았을 때', 'leave'], ['가족이 학교에 있을 때', 'school'], ['가족의 안부가 궁금할 때', 'meet'], ['구호소에 도착했을 때', 'scan'], ['검사에서 오염이 나왔을 때', 'found'], ['대피소에서 받는 도움', 'shelter']].map(([t, k]) => `<h3 class="sm">${t}</h3>${App.quote(k)}`).join('')}</section>
       <section><h2>실제 상황에서는 여기에서 안내가 온다</h2>${Pages.notice()}<p class="must">${esc(A.program)}</p></section>`;
     }
   };

@@ -69,6 +69,11 @@ test('배우기: 출처마다 이름·주소·대조한 날짜가 있고, 쓰인
   const see = o => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'source') for (const s of [].concat(v)) assert.ok(learn.sources[s] || actions.sources[s] || doses.sources[s] || /강의자료|가상|구청|시청|행정안전부/.test(s), '출처 없음: ' + s); else see(v); } }; const { sources, ...rest } = learn; see(rest);
   assert.equal(learn.tabs.length, 7); near(learn.nature.list.reduce((t, r) => t + (r.mSv ?? r[1]), 0), 2.4, 1e-9, '자연방사선 합'); const f = learn.shelter.list.map(r => r[1]); assert.deepEqual(f, [...f].sort((a, b) => b - a)); assert.ok(learn.shelter.air.high < 1);
 });
+test('실제 콘크리트: 반가층을 감쇠계수로 다시 계산해도 게임의 가상 벽보다 얇다', () => {
+  // 0.5배가 될 때까지 0.01 cm씩 늘려 가며 찾는다(화면은 ln2 공식으로 계산한다)
+  const half = mu => { let x = 0; while (Math.exp(-mu * learn.concrete.density * x) > .5) x += .01; return x; }, H = learn.concrete.list.map(r => half(r[1])), game = 100 / L.common.hvlPerMeter;
+  [3.7, 5.2, 11.2].forEach((v, i) => near(H[i], v, .06, learn.concrete.list[i][0] + ' MeV')); for (const h of H) assert.ok(h < game); assert.match(learn.wall, /가상 값/);
+});
 test('퀴즈: 틀린 답마다 까닭이 있고, 실제로 왜 중요한지가 있다', () => {
   assert.equal(quiz.quiz.length, 8); for (const q of quiz.quiz) { assert.equal(q.no.length, q.options.length, q.q); q.options.forEach((o, i) => assert.equal(!!q.no[i], i !== q.answer, q.q + ' / ' + o)); assert.ok(q.why && q.real); if (q.action) assert.ok(actions.actions[q.action]); }
   assert.equal(quiz.survey.items.length, 7); assert.equal(quiz.survey.keys.length, 7);

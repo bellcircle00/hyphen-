@@ -25,6 +25,7 @@
         <div class="read"><strong id="oH"></strong><p>우리 집의 상대 농도. 풍속 1 m/s, 안정도 D일 때 가장 진한 곳을 100으로 놓았다.</p><p id="oI"></p></div></div></div>
       <p class="src">높이 50 m에서 나온 연기가 바람을 타고 퍼질 때 땅 가까이의 진하기를 가우시안 플룸 모델로 계산해 색으로 나타냈다. 지형, 건물, 비와 바람의 변화는 넣지 않은 교육용 상대값이며 실제 지도나 예측이 아니다. 집 안 농도의 비율은 일본에서 잰 예이고 집과 날씨에 따라 다르다. 출처: ${link(App.data.learn.sources.indoor)}</p>${App.quote('wind')}</section>
     <section><h2>세 가지를 바꿔 보면 보이는 것</h2><div class="three"><div><h3>풍향</h3><p>같은 거리라도 바람이 불어 가는 쪽은 진하고, 옆이나 반대쪽은 옅다. 그래서 대피 방향은 거리만으로 정하지 않는다.</p></div><div><h3>풍속</h3><p>바람이 2배 빨라지면 같은 자리의 농도는 절반이 된다. 대신 연기가 더 빨리 도착한다.</p></div><div><h3>대기안정도</h3><p>A에 가까울수록 위아래로 잘 섞여 넓게 퍼지고, F에 가까울수록 좁고 길게 뻗는다.</p></div></div>
+      <h2 style="margin-top:40px">${esc(App.data.learn.windWhy.title)}</h2><p>${esc(App.data.learn.windWhy.text)}</p><p class="src">출처: ${App.data.learn.windWhy.source.map(k => link(App.data.learn.sources[k])).join(', ')}</p>
       <div class="row"><a class="main" href="#phone">전화 연습으로 계속</a></div></section>`);
     const cv = $('cvW'); let geo = null;
     const conc = (x, y) => { const w = Plume.toWind(x * 1000, y * 1000, o.from + 90); return Plume.conc({ Q: 1, u: o.u, H: 50, cls: o.cls }, w.x, w.y) / REF * 100; };
