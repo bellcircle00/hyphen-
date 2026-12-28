@@ -39,6 +39,8 @@
     },
     /** 방송과 외침을 한국어 목소리로 읽는다. 기기에 한국어 목소리가 없으면 글자만 나온다 */
     voice(text, near) { try { const q = window.speechSynthesis; if (!q || !this.on) return; const v = q.getVoices().find(x => /^ko/i.test(x.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = near ? 1.3 : 1.18; u.pitch = near ? 1.15 : .85; u.volume = near ? .8 : 1; q.cancel(); q.speak(u); } catch (e) { /* 목소리 없이 진행 */ } },
+    /** 훈련을 잠깐 멈춘 동안 모든 소리를 멈췄다가, 다시 하면 그 자리부터 잇는다 */
+    hold(stop) { try { if (this.ctx && this.on) this.ctx[stop ? 'suspend' : 'resume'](); if (window.speechSynthesis) window.speechSynthesis[stop ? 'pause' : 'resume'](); } catch (e) { /* 무시 */ } },
     hush() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* 무시 */ } },
     radio() { this.burst('highpass', 2600, 1800, .09, .12, .8); }
   };

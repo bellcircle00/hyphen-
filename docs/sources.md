@@ -34,6 +34,9 @@
 | 대피 10 mSv(2일), 소개 50 mSv(1주일) 결정기준 | 방사능방재법 시행규칙 별표 4 | 국가법령정보센터 | 2021 개정 | 2026-12-26 | [열기](https://www.law.go.kr/LSW/flDownload.do?flSeq=166441777) |
 | 단계별 주민 행동, 바람과 확산 | 원전시설 방사능 누출시 행동요령 | 도봉구청 | 2026 수정 | 2026-12-26 | [열기](https://www.dobong.go.kr/Contents.asp?code=10010083&tab=11) |
 | 학교에 있는 가족, 옥내대피 행동 | 주민행동요령 | 경주시청 | 2026 수정 | 2026-12-26 | [열기](https://www.gyeongju.go.kr/gersi/page.do?mnu_uid=4355) |
+| 전구 비유, 멀어지면 약해짐(30초 설명 카드) | Radiation, Radioactivity and Radioactive Materials | 일본 환경성 | 2018 | 2026-12-28 | [열기](https://www.env.go.jp/en/chemi/rhm/basic-info/1st/01-01-01.html) |
+| 받은 양 = 선량률 × 시간, 가까울수록 셈(30초 설명 카드) | Characteristics of External Exposure Doses | 일본 환경성 | 2019 | 2026-12-28 | [열기](https://www.env.go.jp/en/chemi/rhm/basic-info/1st/02-04-07.html) |
+| 1 mSv는 1 Sv의 1/1,000, 1 µSv는 1/1,000,000(30초 설명 카드) | Origin of Sievert | 일본 환경성 | 2015 | 2026-12-28 | [열기](https://www.env.go.jp/en/chemi/rhm/basic-info/1st/02-03-02.html) |
 | 방사선·방사능·방사성물질 | Difference between Radiation and Radioactive Materials | 일본 환경성 | 2019 | 2026-12-26 | [열기](https://www.env.go.jp/en/chemi/rhm/basic-info/1st/01-01-02.html) |
 | 자연방사선과 인공방사선 | Naturally Occurring or Artificial | 일본 환경성 | 2019 | 2026-12-26 | [열기](https://www.env.go.jp/en/chemi/rhm/basic-info/1st/01-02-04.html) |
 | 투과력 | Penetrating Power of Radiation | 일본 환경성 | 2016 | 2026-12-26 | [열기](https://www.env.go.jp/en/chemi/rhm/basic-info/1st/01-03-08.html) |
@@ -59,7 +62,7 @@
 | 구호소의 오염검사와 제염 | 주민행동 요령 | 한국수력원자력 열린원전운영정보 | 적혀 있지 않음 | 2026-12-26 | [열기](https://npp.khnp.co.kr/ON004004003002004) |
 | 비상 세 단계의 정의(법령과 같은지 확인) | 방사선비상의 종류 | 한국수력원자력 열린원전운영정보 | 적혀 있지 않음 | 2026-12-26 | [열기](https://npp.khnp.co.kr/ON004004003002002) |
 | 자연방사선의 새 추정 약 3.0 mSv/년 | UNSCEAR 2024 Report Vol. II, Annex B, 179·180쪽 | 유엔방사선영향과학위원회(UNSCEAR) | 2025 발행 | 2026-12-26 | [열기](https://www.unscear.org/unscear/uploads/documents/unscear-reports/UNSCEAR_2024_Report_Vol.II.pdf) |
-| 저선량 연구, 급성 영향의 문턱 약 1 Sv | Ionizing radiation and health effects | 세계보건기구(WHO) | 2023 | 2026-12-26 | [열기](https://www.who.int/news-room/fact-sheets/detail/ionizing-radiation-and-health-effects) |
+| 선량률의 뜻과 단위(30초 설명 카드), 저선량 연구, 급성 영향의 문턱 약 1 Sv | Ionizing radiation and health effects | 세계보건기구(WHO) | 2023 | 2026-12-26 | [열기](https://www.who.int/news-room/fact-sheets/detail/ionizing-radiation-and-health-effects) |
 | 보호조치를 모든 방향에서 하는 까닭 | EPR-NPP Public Protective Actions, 6·13쪽 | 국제원자력기구(IAEA) | 2013 | 2026-12-26 | [열기](https://www-pub.iaea.org/MTCD/Publications/PDF/EPR-NPP_PPA_web.pdf) |
 | 방호의 세 원칙 | ICRP Publication 103 초록(전문은 열지 않음) | 국제방사선방호위원회(ICRP) | 2007 | 2026-12-26 | [열기](https://www.icrp.org/publication.asp?id=ICRP%20Publication%20103) |
 | 실제 콘크리트의 감쇠계수와 밀도 | X-Ray Mass Attenuation Coefficients, Concrete(Ordinary) | 미국 표준기술연구소(NIST) | 적혀 있지 않음 | 2026-12-26 | [열기](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/concrete.html) |

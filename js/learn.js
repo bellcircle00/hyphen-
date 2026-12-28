@@ -60,7 +60,7 @@
   /* ── 화면 뼈대 ── */
   Learn.page = sub => {
     const T = D().tabs, i = Math.max(0, T.findIndex(t => t[0] === sub)), id = T[i][0], next = T[i + 1];
-    $('body').innerHTML = `<section class="top"><h1>방사선 바로 알기</h1><nav class="tabs" aria-label="방사선 바로 알기의 갈래">${T.map(([k, name], n) => `<a href="#learn-${k}"${n === i ? ' class="on" aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav></section>${TAB[id].html()}
+    $('body').innerHTML = `<section class="top"><h1>방사선 바로 알기</h1><p class="again"><button type="button" class="pill" data-intro>${icon('badge')}${esc(App.data.intro.button)}</button></p><nav class="tabs" aria-label="방사선 바로 알기의 갈래">${T.map(([k, name], n) => `<a href="#learn-${k}"${n === i ? ' class="on" aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav></section>${TAB[id].html()}
       <section><div class="row" style="margin-top:0">${next ? `<a class="main" href="#learn-${next[0]}">다음: ${esc(next[1])}</a>` : '<a class="main" href="#wind">다음: 바람과 대피</a>'}</div></section>`;
     if (TAB[id].run) TAB[id].run();
   };

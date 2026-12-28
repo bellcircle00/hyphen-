@@ -62,9 +62,11 @@
     const sc = App.data.scenario.stages; s = null; clear(); stageClass(''); $('hud').hidden = true; $('veil').hidden = true; $('home').hidden = false; $('load').hidden = true; keys.clear();
     $('stages').innerHTML = ORDER.map((id, i) => { const r = App.state.stages[id]; return `<button data-i="${i}" class="c-${id}"><strong>${icon(ICON[id])}${sc[id].name}</strong><span>${sc[id].range}</span>${!r ? '<span>아직 하지 않음</span>' : id === 'tour' ? '<span>둘러봄</span>' : stars(r.stars)}</button>`; }).join('');
     $('homePrefs').innerHTML = prefs(true);
-    $('stages').querySelectorAll('button').forEach(b => b.onclick = () => { Snd.start(); brief(+b.dataset.i); });
-    $('bStart').onclick = () => { Snd.start(); brief(Math.max(0, ORDER.findIndex(id => !App.state.stages[id]))); };
+    $('stages').querySelectorAll('button').forEach(b => b.onclick = () => enter(+b.dataset.i));
+    $('bStart').onclick = () => enter(Math.max(0, ORDER.findIndex(id => !App.state.stages[id])));
   }
+  /** 훈련에 들어가기: 처음이면 '선량이 뭐예요?' 카드 3장을 먼저 보여 준다. 읽는 동안 3D 파일을 미리 받는다 */
+  function enter(i) { Snd.start(); App.need3D().catch(() => { /* 브리핑 창에서 다시 받는다 */ }); Intro.once(() => brief(i)); }
   const stars = n => `<span class="stars" role="img" aria-label="별 3개 중 ${n}개">${[0, 1, 2].map(i => icon('star', i < n ? '' : 'off')).join('')}</span>`;
 
   /* ── 대화창 ── */
@@ -175,7 +177,7 @@
   function siteMap(cv) { const v = level(0); v.sources = []; drawMap(cv, [], { lv: v, s: { goal: { x: -99, z: -99 }, team: [], none: true }, labels: true }); mapBase = null; }
 
   function hud() {
-    $('dRate').textContent = Dose.num(s.rate); $('dSum').textContent = Dose.num(s.dose); $('dNote').textContent = Dose.xray(s.dose); $('dState').textContent = Dose.state(s.rate, lv.background);
+    $('dRate').textContent = Dose.num(s.rate); $('dSum').textContent = Dose.num(s.dose); $('dNote').textContent = Dose.xray(s.dose); $('dState').textContent = Dose.state(s.rate, lv.background); $('dState').classList.toggle('usual', s.rate < lv.background * 1.5);
     // 벽의 효과: 벽이 없을 때의 선량률과 견주어 보여 준다
     const o = lv.openRate(s.x, s.z), cut = o / s.rate, wall = o > lv.background * 10 && cut >= 1.5; $('hWall').hidden = !wall; if (wall) $('hWall').innerHTML = `${icon('shield')}<span><b>벽이 막는 중</b>벽이 없다면 ${Dose.num(o)} µSv/h, 지금은 약 1/${Number(cut.toPrecision(cut < 10 ? 1 : 2)).toLocaleString('en-US')}</span>`; s.cut = wall ? cut : 1; s.open = o;
     if (lv.limit) { $('hTime').textContent = `발령 후 ${minutes(s.sec)}분 / ${minutes(lv.limit)}분`; $('hStage').classList.toggle('late', s.sec > lv.limit * .75); }
@@ -186,6 +188,8 @@
   }
 
   /* ── 조작 ── */
+  /** 왼쪽 원과 화면 끌기에서 손을 뗀 상태로 되돌린다 */
+  function letGo() { stick.id = look.id = null; stick.x = stick.y = 0; $('stick').firstChild.style.transform = ''; }
   function controls() {
     const v = $('visor'), playing = () => s && s.mode === 'play';
     const MAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr' };
@@ -203,7 +207,7 @@
     const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; $('stick').firstChild.style.transform = ''; } if (e.pointerId === look.id) look.id = null; }; v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
     // 누르는 순간 반응한다. 왼쪽 원을 잡고 걷는 동안 다른 손가락으로 누르면 브라우저가 click을 보내지 않기 때문이다. 키보드로 누른 click(detail 0)은 따로 받는다
     const press = (id, f) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); f(); }; b.onclick = e => { if (!e.detail) f(); b.blur(); }; };
-    press('bMore', toggleMore); press('bView', toggleView); press('bXR', toggleXR); press('bRun', toggleRun); press('hAct', act); press('bJump', jump);
+    press('bMore', toggleMore); press('bView', toggleView); press('bXR', toggleXR); press('bRun', toggleRun); press('hAct', act); press('bJump', jump); $('bDose').onclick = explain;
     press('bSound', () => { Snd.toggle(); if (Snd.on && !Snd.loops.length && s && s.mode === 'play' && lv.siren) Snd.siren(lv.siren); soundButton(); });
     $('bExit').onclick = () => { if (s && s.mode === 'play') leave(); };
     $('bFull').onclick = () => { $('bFull').blur(); const d = document; try { const p = d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => say('이 화면에서는 전체 화면을 쓸 수 없습니다.', 3)); } catch (e) { say('이 화면에서는 전체 화면을 쓸 수 없습니다.', 3); } };
@@ -219,8 +223,15 @@
     else { a.t.called = true; const n = s.team.filter(t => t.called).length; if (world) { a.t.m.visible = false; a.t.m.userData.gone = true; const w = world.addWalker('abc'[s.team.indexOf(a.t)], Route.find(lv, a.t, s.goal, 'alara'), { pace: 5.4 }); w.m.rotation.y = a.t.m.rotation.y; } Snd.voice('알겠어, 바로 갈게!', true); if (n === s.team.length) done('team', '팀원 3명이 모두 버스로 가고 있다. 집결장소로 가자.'); else { tasksHud(); Snd.ok(); say(`"알겠어, 바로 갈게!" 남은 팀원 ${s.team.length - n}명`, 4); } s.guideAt = 0; s.redo = true; }
   }
 
+  /** 훈련 화면의 물음표: 시간, 선량, 사람들, 소리를 모두 멈추고 30초 설명을 보여 준다. 창을 닫으면 그 자리부터 이어진다 */
+  function explain() {
+    if (!s || s.mode !== 'play') return; const mine = s; s.mode = 'wait'; keys.clear(); letGo(); Snd.hold(true);
+    Intro.open({ last: '훈련 이어서 하기', skip: '닫기', done() { Snd.hold(false); if (s === mine) s.mode = 'play'; if (document.activeElement) document.activeElement.blur(); } });
+  }
+
   /* ── 한 순간씩 진행 ── */
   function tick(dt) {
+    if (s && s.mode === 'wait') return; // 30초 설명을 보는 동안에는 아무것도 움직이지 않는다
     clock += dt; if (!s || !world) return;
     let v = 0;
     if (s.mode === 'play') {

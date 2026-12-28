@@ -1,7 +1,7 @@
 /* app.js — 시작점. JSON을 읽고, 주소의 #이름에 따라 화면을 바꾸고, 기록을 저장한다. */
 (function () {
   'use strict';
-  const $ = id => document.getElementById(id), KEY = 'hyphen-drill-v2', empty = () => ({ stages: {}, quiz: null, phone: null, pre: null, post: null, asked: false });
+  const $ = id => document.getElementById(id), KEY = 'hyphen-drill-v2', empty = () => ({ stages: {}, quiz: null, phone: null, pre: null, post: null, asked: false, intro: false });
   const App = window.App = { data: {}, state: empty(), $ };
   App.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   try { Object.assign(App.state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 저장소를 못 쓰면 기록 없이 진행 */ }
@@ -38,7 +38,7 @@
   /* ── 화면 전환 ── */
   const PAGES = ['learn', 'wind', 'ai', 'phone', 'quiz', 'record'];
   function route() {
-    const [name, sub] = (location.hash.slice(1) || 'home').replace(/[^a-z-]/g, '').split('-'), page = PAGES.includes(name);
+    Intro.hide(); const [name, sub] = (location.hash.slice(1) || 'home').replace(/[^a-z-]/g, '').split('-'), page = PAGES.includes(name);
     $('visor').hidden = !!page; $('page').hidden = !page; document.body.style.overflow = page ? '' : 'hidden';
     if (page) { Game.pause(true); document.querySelectorAll('nav a').forEach(a => { const on = a.hash === '#' + name; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); Pages[name](sub); scrollTo(0, 0); }
     else { Game.pause(false); Game.home(); }
@@ -57,7 +57,7 @@
 
   async function start() {
     try {
-      const names = ['site', 'levels', 'scenario', 'actions', 'doses', 'terms', 'quiz', 'learn', 'aipage'];
+      const names = ['site', 'levels', 'scenario', 'actions', 'doses', 'terms', 'quiz', 'learn', 'aipage', 'intro'];
       const got = await Promise.all(names.map(n => fetch('data/' + n + '.json').then(r => { if (!r.ok) throw new Error(n); return r.json(); })));
       names.forEach((n, i) => App.data[n] = got[i]);
     } catch (e) {
@@ -69,7 +69,7 @@
     // 물음표 단추를 누르면 용어 풀이 창이 열린다
     document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-term]'); if (!b) return; const t = App.data.terms[b.dataset.term]; $('termT').textContent = t.name; $('termP').textContent = t.text; $('termS').textContent = t.source ? '출처: ' + t.source : ''; $('term').showModal(); });
     $('term').addEventListener('click', e => { if (e.target === $('term') || e.target.closest('button')) $('term').close(); });
-    Game.init(); addEventListener('hashchange', route); route();
+    Intro.init(); Game.init(); addEventListener('hashchange', route); route();
   }
   addEventListener('DOMContentLoaded', start);
 })();

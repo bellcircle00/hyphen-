@@ -2,6 +2,9 @@
   "_설명": "'방사선 바로 알기' 화면의 글과 숫자. 화면은 js/learn.js가 그린다. source에는 sources의 이름이나 '강의자료 몇 쪽'을 적고, 화면에 출처로 나온다.",
   "_대조": "웹 출처는 모두 checked 날짜에 원문을 열어 문장과 숫자를 대조했다. year는 그 페이지에 적힌 갱신 연도다. 일본 환경성 자료의 그림 속 수치는 그림을 열어 확인했다.",
   "sources": {
+    "bulb": { "name": "일본 환경성 기초자료, Radiation, Radioactivity and Radioactive Materials", "year": 2018, "url": "https://www.env.go.jp/en/chemi/rhm/basic-info/1st/01-01-01.html", "checked": "2026-12-28" },
+    "distance": { "name": "일본 환경성 기초자료, Characteristics of External Exposure Doses", "year": 2019, "url": "https://www.env.go.jp/en/chemi/rhm/basic-info/1st/02-04-07.html", "checked": "2026-12-28" },
+    "units": { "name": "일본 환경성 기초자료, Origin of Sievert", "year": 2015, "url": "https://www.env.go.jp/en/chemi/rhm/basic-info/1st/02-03-02.html", "checked": "2026-12-28" },
     "material": { "name": "일본 환경성 기초자료, Difference between Radiation and Radioactive Materials", "year": 2019, "url": "https://www.env.go.jp/en/chemi/rhm/basic-info/1st/01-01-02.html", "checked": "2026-12-26" },
     "origin": { "name": "일본 환경성 기초자료, Naturally Occurring or Artificial", "year": 2019, "url": "https://www.env.go.jp/en/chemi/rhm/basic-info/1st/01-02-04.html", "checked": "2026-12-26" },
     "pass": { "name": "일본 환경성 기초자료, Penetrating Power of Radiation", "year": 2016, "url": "https://www.env.go.jp/en/chemi/rhm/basic-info/1st/01-03-08.html", "checked": "2026-12-26" },
@@ -35,7 +38,7 @@
       { "name": "방사능", "like": "빛을 내는 능력", "text": "원자핵이 스스로 바뀌면서 방사선을 내는 성질이다. 세기는 Bq(베크렐)로 잰다." }
     ],
     "lid": "뚜껑을 덮은 통에 방사성물질이 든 물을 담으면 방사선은 통 밖으로 새어 나올 수 있지만 방사성물질은 나오지 않는다. 뚜껑을 열고 엎지르면 방사성물질이 퍼진다. 앞은 피폭, 뒤는 오염과 이어진다.",
-    "source": ["강의자료 11쪽", "material"]
+    "source": ["bulb", "material", "강의자료 11쪽"]
   },
   "rays": {
     "lead": "방사선은 종류마다 뚫고 지나가는 힘이 다르다. 막는 물건을 골라 보세요.",
