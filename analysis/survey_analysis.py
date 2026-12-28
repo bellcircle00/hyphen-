@@ -236,7 +236,7 @@ def report(pair, count, sv, scale, ox, fake, names):
         if a['type'] == 'text':
             said = [t.strip() for t in pair[a['id']].dropna() if t.strip()]
             L += [f"### {a['text']} ({len(said)}명)"] + [f"- {' '.join(t.split())}" for t in said] + ['']
-    L += ['참여자에게 '결과는 통계로만 쓴다'고 약속했다. 주관식 답은 문장 그대로 옮기지 말고, 비슷한 답끼리 묶어 몇 명인지 적는다.', '']
+    L += ['참여자에게 결과를 통계로만 쓴다고 약속했다. 주관식 답은 문장 그대로 옮기지 말고, 비슷한 답끼리 묶어 몇 명인지 적는다.', '']
     return '\n'.join(L)
 
 
