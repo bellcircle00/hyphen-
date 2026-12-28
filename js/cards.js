@@ -11,7 +11,7 @@
     const bs = [...box.querySelectorAll('.opts button')]; bs.forEach((b, i) => b.onclick = () => {
       const x = c.options[i], k = c.options.findIndex(q => q.ok); o.answered(!!x.ok);
       bs.forEach((q, j) => { q.disabled = true; if (j === k) { q.className = 'ok'; q.insertAdjacentHTML('afterbegin', icon('check')); } else if (j === i) { q.className = 'no'; q.insertAdjacentHTML('afterbegin', icon('close')); } });
-      const w = box.querySelector('.after'); w.innerHTML = `<div class="why"><b>${x.ok ? '행동요령에 맞는 답이다.' : '행동요령과 다르다.'}</b> ${esc(x.why)}${x.ok ? '' : `<p><b>맞는 답: ${esc(c.options[k].text)}</b><br>${esc(c.options[k].why)}</p>`}</div>${App.quote(c.action)}<div class="row"><button class="main" id="pNext">${esc(o.next)}</button></div>`;
+      const w = box.querySelector('.after'); w.innerHTML = `<div class="why"><b>${x.ok ? '행동요령에 맞는 답이에요.' : '행동요령과 달라요.'}</b> ${esc(x.why)}${x.ok ? '' : `<p><b>맞는 답: ${esc(c.options[k].text)}</b><br>${esc(c.options[k].why)}</p>`}</div>${App.quote(c.action)}<div class="row"><button class="main" id="pNext">${esc(o.next)}</button></div>`;
       const n = w.querySelector('#pNext'); n.onclick = o.done; n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' });
     });
   };

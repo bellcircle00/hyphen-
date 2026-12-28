@@ -48,6 +48,6 @@ test('글: 모형값 표시, AI가 아님, 강의 쪽수, 표와 상수는 실�
   const v = AI.driveTable(); within(+v.trip, 48, .1); within(+v.settle, 66.6, .1); within(+v.lag, 81, .1); assert.equal(v.step, '69.0, 75.9, 78.5'); assert.equal(v.lambda, .08); assert.equal(v.rod, 10);
   const all = JSON.stringify([D.table, D.how]); for (const m of all.matchAll(/\{([a-z]+)\}/g)) assert.ok(m[1] in v, m[1]);
   assert.match(D.notes.goal, new RegExp(`${D.goal.at - D.goal.near}~${D.goal.at + D.goal.near}% 안에 ${D.goal.hold}초`)); assert.match(D.scenes[0].text, new RegExp(`${D.goal.at}%에 맞추고 ${D.goal.hold}초`));
-  for (const s of D.scenes.slice(1)) assert.match(s.text, new RegExp(`초당 ${s.pull}%`)); assert.match(D.scenes[1].text, new RegExp(`${D.scenes[1].until}초 동안.*${D.scenes[1].fast}배 빠르다`));
+  for (const s of D.scenes.slice(1)) assert.match(s.text, new RegExp(`초당 ${s.pull}%`)); assert.match(D.scenes[1].text, new RegExp(`${D.scenes[1].until}초 동안.*${D.scenes[1].fast}배 빨라요`));
   assert.doesNotMatch(JSON.stringify(D), /안전하다|위험하다|게임 오버/); assert.ok(fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').indexOf('js/reactor.js') < fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').indexOf('js/ai.js'));
 });

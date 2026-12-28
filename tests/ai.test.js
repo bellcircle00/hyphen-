@@ -24,7 +24,7 @@ test('고른 상태 256가지: 고장이 신호로 바르게 바뀌고, 설명�
   for (let k = 0; k < 256; k++) {
     const set = [0, 2, 4, 6].map(s => ids[k >> s & 3]), r = AI.trip(T, set), key = AI.tripNote(set), on = n(set, 'trip') + n(set, 'false'), m = set.join();
     used.add(key); assert.ok(T.notes[key], key); assert.equal(r.stop, on >= 2, m);
-    assert.equal(/정지한다\.|정지한다 |원자로가 정지/.test(T.notes[key].split('다만')[0]) && !/신호를 내면 정지한다/.test(T.notes[key]), r.stop, `${m}: 설명과 결과가 어긋난다`);
+    assert.equal(/원자로를 멈춰요/.test(T.notes[key]), r.stop, `${m}: 설명과 결과가 어긋난다`);
     assert.equal(weak.includes(key), on < 2 && n(set, 'trip') + n(set, 'ok') < 2 && n(set, 'dead') + n(set, 'false') >= 3 && n(set, 'dead') >= 3, m); // 이상이 생겨도 정지하지 못하는 상태에만 그렇게 적는다
     if (T.notes[key].includes('{ok}')) assert.ok(n(set, 'ok') > 0, m); if (T.notes[key].includes('{dead}')) assert.ok(n(set, 'dead') > 0, m);
     if (key === 'spurious') assert.equal(n(set, 'trip'), 0); if (key === 'mixed') assert.equal(n(set, 'trip'), 1);
@@ -38,7 +38,7 @@ test('장면 셋: 거짓 신호 하나는 정지 안 함, 실제 이상은 정�
 });
 
 test('화면의 틀: 교육용 표시, AI는 보조, 출처와 용어, 메뉴 연결', () => {
-  assert.equal(P.must, '합성 데이터로 학습한 교육용 모형 · 실제 원전 판단에 쓰지 않음'); assert.match(P.lead, /대신하지 않고/); assert.match(P.who, /AI가 정하지 않는다.*방재요원/); assert.match(T.end, /사람이 정하고 증명/);
+  assert.equal(P.must, '합성 데이터로 학습한 교육용 모형 · 실제 원전 판단에 쓰지 않음'); assert.match(P.lead, /대신하지 않고/); assert.match(P.who, /AI가 정하지 않아요.*방재요원/); assert.match(T.end, /사람이 정하고 증명/);
   for (const s of [...P.leadSource, ...T.source, ...D.source, G.source[0]]) assert.match(s, /강의자료 \d+주차 [\d·~]+쪽/); for (const k of [...T.terms, ...D.terms, ...G.terms]) assert.ok(terms[k].text && terms[k].source, k);
   const html = file('index.html'), app = file('js/app.js'); assert.equal(html.split('href="#ai"').length, 3, '상단 메뉴와 첫 화면'); assert.match(app, /PAGES = \[[^\]]*'ai'/); assert.match(app, /'aipage'/);
   assert.ok(html.indexOf('js/nn.js') < html.indexOf('js/ai.js')); assert.doesNotMatch(file('js/ai.js'), /THREE|https?:/); // AI 화면은 3D를 부르지 않고, 밖의 파일을 받지 않는다
@@ -46,7 +46,7 @@ test('화면의 틀: 교육용 표시, AI는 보조, 출처와 용어, 메뉴 �
 
 test('붕괴열의 정답 식: 강의 9주차 126쪽의 표, 정지 직후 약 6%와 하루 뒤 약 0.5%', () => {
   const w = t => AI.wayWigner(D.formula, t); D.times.forEach((t, i) => assert.equal(w(t).toFixed(3), ['6.064', '2.320', '0.830', '0.466', '0.237'][i], t));
-  assert.equal(Math.round(w(1)), 6); assert.equal(w(86400).toFixed(1), '0.5'); assert.match(D.lead, /약 6%, 하루 뒤에도 약 0\.5%/);
+  assert.equal(Math.round(w(1)), 6); assert.equal(w(86400).toFixed(1), '0.5'); assert.match(D.lead, /약 6%만큼 열이 나요\. 하루 뒤에도 약 0\.5%/);
 });
 
 test('붕괴열 신경망: 파이썬이 잰 값과 같고, 학습 범위 안의 오차는 1% 이내다', () => {
@@ -119,11 +119,11 @@ test('안전 기능 6가지: 이름이 강의 14주차 16쪽과 같고, AI의 �
   assert.deepEqual(at(1), ['노심 냉각', '원자로냉각재계통 건전성', '격납건물', '냉각재 재고량']); assert.deepEqual(at(3), ['노심 냉각', '원자로냉각재계통 건전성', '냉각재 재고량']); assert.deepEqual(at(4), ['노심 냉각', '열제거원', '원자로냉각재계통 건전성']); // AI가 '정상'이라고 한 처음 보는 사고도 잡는다
   for (const f of ['원자로냉각재계통 건전성', '냉각재 재고량']) assert.ok(at(5).includes(f)); assert.deepEqual(bad([-.3, 0, 0, 0, 0, 0]), ['원자로냉각재계통 건전성']); assert.deepEqual(bad([0, -.3, 0, 0, 0, 0]), ['냉각재 재고량']); // 압력과 수위가 함께 낮을 때만 노심 냉각을 벗어난 것으로 본다
   assert.deepEqual(bad([0, 0, 0, 0, 0, -.14]), []); assert.deepEqual(bad([0, 0, 0, 0, 0, -.15]), ['노심 냉각', '열제거원']);
-  assert.doesNotMatch(AI.safety.toString(), /NN|diagnose|\bnet\b/); assert.match(G.safety.note, /실제 비상운전절차서의 기준이 아니다/);
+  assert.doesNotMatch(AI.safety.toString(), /NN|diagnose|\bnet\b/); assert.match(G.safety.note, /실제 비상운전절차서의 기준이 아니에요/);
 });
 
 test('사고 진단의 글: 토론 질문 셋, 비상 단계는 AI가 정하지 않는다, 숫자는 모두 잰 값', () => {
-  const w = gj.meta.watch, js = file('js/ai.js'), all = JSON.stringify(G); assert.equal(G.talk.list.length, 3); assert.match(G.talk.list[0], /“LOCA 90 %”/); assert.match(G.talk.list[1], /−28 %/); assert.match(G.talk.list[2], /보조로 둘 것인가/); assert.equal(G.talk.end, '비상 단계는 정해진 기준과 절차로 발령하며, 이 AI가 정하지 않는다.');
+  const w = gj.meta.watch, js = file('js/ai.js'), all = JSON.stringify(G); assert.equal(G.talk.list.length, 3); assert.match(G.talk.list[0], /“LOCA 90 %”/); assert.match(G.talk.list[1], /−28 %/); assert.match(G.talk.list[2], /보조로 둘 것인가/); assert.equal(G.talk.end, '비상 단계는 정해진 기준과 절차로 발령해요. 이 AI가 정하지 않아요.');
   for (const q of new Set(all.match(/\{[a-z]+\}/g))) assert.ok(new RegExp(`\\b${q.slice(1, -1)}\\b ?[:,}]`).test(js), q); // 글의 빈칸은 모두 js/ai.js가 채운다
   assert.ok(w.still.missedSizeMax <= .3, '놓친 것은 모두 작은 사고라는 글'); assert.ok(w.unseen.as[0] === w.unseen.n && w.odd.wrong >= w.odd.missedWrong && w.falseCount === Math.round(w.falseAlarm * gj.meta.test.n)); assert.doesNotMatch(all, /안전하다|위험하다/);
 });
@@ -178,19 +178,19 @@ test('CNN의 글: 손잡이 계산, 이동 실험의 설명이 잰 값과 맞고
   for (const [, a, b] of W.knobs.rows) for (const t of [a, b]) { const [l, r] = t.split(' = '); assert.equal(Function('return ' + l.replace(/×/g, '*'))(), +r.replace(',', ''), t); } assert.equal(NN.count(NN.load({ input: [1, 28, 28], layers: [{ type: 'conv2d', in: 1, out: 32, k: 3, w: new Array(288).fill(0), b: new Array(32).fill(0) }] })).total, 320);
   assert.ok(H.flat[3] - H.cnn[3] > .05, '펴서 넣은 신경망이 덜 떨어졌다는 글'); assert.ok(H.cnn[0] - H.cnn[3] > H.flat[0] - H.flat[3]); assert.ok(Math.abs(m.once.shift[3] - H.flat[3]) < .03, '줄이기를 한 번만 하면 비슷하다는 글'); assert.ok(Math.min(H.cnnWide[3], H.flatWide[3]) > .8); assert.ok(m.seeds.cnn.every((v, i) => v < m.seeds.flat[i]) && m.seeds.cnnFar.every((v, i) => v < m.seeds.flatFar[i]), '씨앗을 바꿔도 같은 순서');
   assert.ok(m.caught.faint.caught === m.caught.faint.n && m.caught.two.caught / m.caught.two.n > .8); assert.equal(H.n[3], m.caught.far[3].n); assert.ok(Math.abs(1 - m.caught.far[3].wrong / H.n[3] - H.cnn[3]) < 1e-4);
-  assert.equal(W.end, 'AI가 바람 방향을 짐작해도, 대피 방향과 시점은 지자체 방재요원의 안내를 따른다.'); for (const q of new Set(all.match(/\{[a-z0-9]+\}/g))) assert.ok(new RegExp(`\\b${q.slice(1, -1)}\\b ?[:,}]`).test(js), q); assert.doesNotMatch(all, /안전하다|위험하다/);
-  for (const t of W.terms) assert.ok(terms[t].source || terms[t].text, t); for (const t of ['conv', 'pool']) assert.match(terms[t].source, /13주차/); assert.match(js, /AI\.wind[\s\S]*guard\('wG'\)/); assert.match(file('js/pages.js'), /AI\.wind\.html[\s\S]*AI\.wind\.run/);
+  assert.equal(W.end, 'AI가 바람 방향을 짐작해도, 대피 방향과 시점은 지자체 방재요원의 안내를 따라요.'); for (const q of new Set(all.match(/\{[a-z0-9]+\}/g))) assert.ok(new RegExp(`\\b${q.slice(1, -1)}\\b ?[:,}]`).test(js), q); assert.doesNotMatch(all, /안전하다|위험하다/);
+  for (const t of W.terms) assert.ok(terms[t].source || terms[t].text, t); for (const t of ['conv', 'pool']) assert.match(terms[t].source, /13주차/); assert.match(js, /const wind = [\s\S]*guard\('wG'\)/); assert.doesNotMatch(file('js/pages.js'), /AI\./); // CNN은 '더 알아보기' 화면에만 있다
 });
 test('퀴즈의 원자력과 AI 문제: 답과 해설의 숫자를 다시 계산해도 맞고, 강의 쪽수가 있다', () => {
   const Q = require('../data/quiz.json').quiz.filter(q => q.part), find = w => { const q = Q.find(x => x.q.includes(w)); assert.ok(q, w); return q; }, right = q => q.options[q.answer];
   for (const q of Q) { assert.match(q.why, /강의자료 \d+주차 \d+/, q.q); assert.equal(q.options.length, 3); }
   const vote = AI.trip(T, ['trip', 'trip', 'ok', 'ok']), one = AI.trip(T, ['trip', 'ok', 'ok', 'ok']); assert.ok(vote.stop && !one.stop);
-  assert.equal(right(find('트립 신호')), `합이 ${vote.sum}이므로 정지한다`); assert.ok(find('트립 신호').no[0].includes(String(one.sum).replace('-', '−')));
-  const sm = find('SGTR의 확률'), [a, b] = [...sm.q.matchAll(/(\d+)%/g)].map(m => +m[1]); assert.equal(right(sm), 100 - a - b + '%'); const p = look([-1, -.8, .8, .8, 0, 0]).p; assert.ok(Math.abs(p[0] + p[1] + p[2] - 1) < 1e-12);
+  assert.equal(right(find('멈춤 신호')), `합이 ${vote.sum}이므로 멈춰요`); assert.ok(find('멈춤 신호').no[0].includes(String(one.sum).replace('-', '−')));
+  const sm = find('관이 터진 사고)의 확률'), [a, b] = [...sm.q.matchAll(/(\d+)%/g)].map(m => +m[1]); assert.equal(right(sm), 100 - a - b + '%'); const p = look([-1, -.8, .8, .8, 0, 0]).p; assert.ok(Math.abs(p[0] + p[1] + p[2] - 1) < 1e-12);
   const far = at(1e6); assert.ok(find('11.6일').q.includes(AI.when(1e6)) && find('11.6일').q.includes(AI.when(1e4))); assert.ok(far.out && Math.abs(far.err) > 20 && !at(1e4).out); assert.match(right(find('11.6일')), /크게 틀릴 수 있는/);
-  const first = NN.count(wnet).parts[0].n, c = find('돋보기 8장'); assert.equal(first, 80); assert.equal(right(c), `그대로 ${first}개다`); assert.ok(c.why.includes('8 × (9 + 1) = 80'));
-  const move = wj.meta.shift; assert.ok(/위치 이동 실험에서는 CNN이 더 많이 틀렸다/.test(c.real) && move.cnn[3] < move.flat[3]);
-  assert.match(right(find('증상 기반')), /안전 기능 6가지/); assert.match(right(find('증상 기반')), /무너지는 기능부터/); assert.equal(G.safety.list.length, 6);
+  const first = NN.count(wnet).parts[0].n, c = find('돋보기가 8장'); assert.equal(first, 80); assert.equal(right(c), `그대로 ${first}개예요`); assert.ok(c.why.includes('8 × (9 + 1) = 80'));
+  const move = wj.meta.shift; assert.ok(/옮긴 실험에서는 CNN이 더 많이 틀렸어요/.test(c.real) && move.cnn[3] < move.flat[3]);
+  assert.match(right(find('무슨 사고인지')), /안전 기능 6가지.*무너지는 기능부터/); assert.equal(G.safety.list.length, 6);
 });
 test('용어 풀이: 7단계까지의 새 낱말이 모두 있고 강의 쪽수가 적혀 있다', () => {
   for (const [k, name] of [['perceptron', '퍼셉트론'], ['softmax', '소프트맥스'], ['loca', 'LOCA'], ['sgtr', 'SGTR'], ['extrapolation', '외삽'], ['conv', '합성곱'], ['pool', '풀링'], ['decayheat', '붕괴열'], ['delayed', '지발중성자'], ['tempco', '음의 온도 계수']]) { assert.ok(terms[k].name.includes(name), k); assert.match(terms[k].source, /강의자료 \d+주차/, k); }

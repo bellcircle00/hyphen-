@@ -18,7 +18,7 @@
 | 3D 화면 | `js/world.js` 건물과 색, `people.js`·`crowd.js` 사람, `crisis.js` 불·연기 연출 |
 | 진행 | `js/game.js` 조작·임무·결과, `js/notice.js` 안내 글의 차례, `js/hud.js` 휴대폰 훈련 화면, `js/cards.js` 전화, `js/sound.js` 소리 |
 | 배우기 화면 | `js/intro.js` 30초 설명 카드, `js/learn.js` 방사선 바로 알기, `js/pages.js` 바람·전화·퀴즈·기록, `js/share.js` 결과 카드 |
-| 원자력과 AI | `js/ai.js` 화면과 학습 범위 감시기(바람과 대피의 CNN도 그린다), `js/nn.js` 신경망 계산기, `js/reactor.js` 흉내 원자로, `data/ai/*.json` 배운 가중치 |
+| 더 알아보기: 원자력과 AI | `js/ai.js` 화면과 학습 범위 감시기, `js/nn.js` 신경망 계산기, `js/reactor.js` 흉내 원자로, `data/ai/*.json` 배운 가중치 |
 | 신경망 학습(웹에서는 돌지 않는다) | `ml/common.py` 공통 함수, `decay_heat.py` 붕괴열, `diagnosis.py` 사고 진단, `make_plume_maps.mjs`와 `plume_cnn.py` 연기 방향, `make_reference.py` 시험용 기대 출력, `hyphen_ml.ipynb` Colab 노트북 |
 
 ## 3. 선량 숫자가 나오는 흐름
@@ -85,5 +85,5 @@ ml/의 파이썬(PyTorch) ──학습──→ data/ai/이름.json ──화면
 ```bash
 node --test tests/*.test.js
 ```
-`nn.test.js`는 웹의 계산기가 파이썬과 같은 답을 내는지, `ai.test.js`는 원자력과 AI 화면의 숫자와 감시기를, `reactor.test.js`는 흉내 원자로가 강의의 값을 다시 내는지 본다.
+`plain.test.js`는 바로 보이는 글이 쉬운지(50자, '~요'체, 식은 접은 곳에만) 본다. `nn.test.js`는 웹의 계산기가 파이썬과 같은 답을 내는지, `ai.test.js`는 원자력과 AI 화면의 숫자와 감시기를, `reactor.test.js`는 흉내 원자로가 강의의 값을 다시 내는지 본다.
 `model.test.js`는 선량률을 게임 코드와 다른 방법으로 다시 계산해 견준다. `physics.test.js`는 단계 순서대로 선량이 커지는지, 안내선을 걸어서 가도 별 기준과 집결 시간을 지킬 수 있는지, 벽 속에 놓인 것이 없는지, 백색비상에 폭발이나 뛰는 사람이 없는지, 출처가 빠지지 않았는지 확인한다.

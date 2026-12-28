@@ -75,7 +75,7 @@ test('실제 콘크리트: 반가층을 감쇠계수로 다시 계산해도 게�
   [3.7, 5.2, 11.2].forEach((v, i) => near(H[i], v, .06, learn.concrete.list[i][0] + ' MeV')); for (const h of H) assert.ok(h < game); assert.match(learn.wall, /가상 값/);
 });
 test('퀴즈: 틀린 답마다 까닭이 있고, 실제로 왜 중요한지가 있다', () => {
-  assert.equal(quiz.quiz.length, 13); assert.equal(quiz.quiz.filter(q => q.part === '원자력과 AI').length, 5); assert.ok(!quiz.quiz.slice(0, 8).some(q => q.part)); // 앞의 8문제는 훈련과 방사선, 뒤의 5문제는 원자력과 AI
+  assert.equal(quiz.quiz.length, 13); assert.equal(quiz.quiz.filter(q => q.part === '원자력과 AI').length, 5); assert.ok(!quiz.quiz.slice(0, 8).some(q => q.part)); // 앞의 8문제는 퀴즈 화면, 뒤의 5문제는 '더 알아보기'의 확인 문제
   for (const q of quiz.quiz) { assert.equal(q.no.length, q.options.length, q.q); q.options.forEach((o, i) => assert.equal(!!q.no[i], i !== q.answer, q.q + ' / ' + o)); assert.ok(q.why && q.real); if (q.action) assert.ok(actions.actions[q.action]); }
   assert.equal(quiz.survey.items.length, 7); assert.equal(quiz.survey.keys.length, 7);
 });

@@ -33,7 +33,7 @@
     cv.onpointermove = e => { at = e.clientX - cv.getBoundingClientRect().left; draw(); }; cv.onpointerleave = () => { at = null; draw(); }; draw();
   };
   /** 피폭과 오염을 견주는 사람 그림. kind: beam 방사선만 받음, skin 옷에 묻음, in 몸 안에 들어감, clean 벗고 씻은 뒤, scan 재는 중, wash 씻는 중 */
-  const NAME = { beam: '가려진 선원에서 나온 방사선이 몸을 지나가는 그림. 묻은 것은 없다', skin: '방사성물질이 옷과 피부에 묻은 그림', in: '방사성물질이 숨과 음식으로 몸 안에 들어간 그림', clean: '겉옷을 벗고 씻어 묻은 것이 없는 그림', scan: '오염검사기로 소매를 훑는 그림', wash: '겉옷을 봉투에 넣고 씻는 그림' };
+  const NAME = { beam: '가려 둔 방사성물질에서 나온 방사선이 몸을 지나가는 그림. 묻은 것은 없음', skin: '방사성물질이 옷과 피부에 묻은 그림', in: '방사성물질이 숨과 음식으로 몸 안에 들어간 그림', clean: '겉옷을 벗고 씻어 묻은 것이 없는 그림', scan: '오염검사기로 소매를 훑는 그림', wash: '겉옷을 봉투에 넣고 씻는 그림' };
   Learn.person = kind => {
     const dots = L => L.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#ffd02e" stroke="#17140a" stroke-width="1.5"/>`).join(''), wear = kind !== 'clean' && kind !== 'wash', coat = wear ? '#4d7f9c' : '#e9e4da';
     const man = `<g stroke="#0d161b" stroke-width="2"><circle cx="110" cy="42" r="21" fill="#e6c3a1"/><rect x="96" y="150" width="13" height="78" rx="6" fill="#39454c"/><rect x="112" y="150" width="13" height="78" rx="6" fill="#39454c"/><rect x="66" y="74" width="17" height="82" rx="8" fill="${coat}" transform="rotate(9 74 74)"/><rect x="137" y="74" width="17" height="82" rx="8" fill="${coat}" transform="rotate(-9 146 74)"/><rect x="82" y="68" width="56" height="92" rx="13" fill="${coat}"/></g><rect x="117" y="86" width="13" height="19" rx="2" fill="#17191a" stroke="#fff" stroke-width="1.2"/>`;
@@ -51,6 +51,8 @@
   const D = () => App.data.learn;
   /** 출처 목록: learn.json의 sources 이름이면 원문 주소와 확인한 날짜를, 아니면 글자 그대로 적는다 */
   const src = (list, more) => `<p class="src">${more ? esc(more) + ' ' : ''}출처: ${list.map(k => D().sources[k] ? App.cite(D().sources[k]) : esc(k)).join(', ')}</p>`;
+  /** 접어 두는 깊은 내용. 글(deep)과 그 뒤에 붙일 것(표, 출처)을 받는다 */
+  const deep = (list, more) => App.deep([].concat(list || []).map(t => `<p>${esc(t)}</p>`).join('') + (more || ''));
   const facts = L => `<ul class="facts">${L.map(([b, t]) => `<li><b>${esc(b)}</b> ${esc(t)}</li>`).join('')}</ul>`;
   const terms = L => `<p class="terms">${L.map(k => App.term(k)).join('')}</p>`;
   /** 누르면 하나만 켜지는 단추 묶음 */
@@ -71,11 +73,11 @@
     html() {
       const w = D().words, r = D().rays, n = D().nature, top = Math.max(...n.list.map(x => x[1]));
       return `<section><h2>방사선, 방사능, 방사성물질</h2><p>${esc(w.lead)}</p>
-        <div class="bulb"><svg viewBox="0 0 300 190" role="img" aria-label="전구 그림: 전구는 방사성물질, 빛은 방사선, 빛을 내는 능력은 방사능에 견준다"><g stroke="#ffb59a" stroke-width="3" stroke-dasharray="10 7" class="ray">${[-62, -31, 0, 31, 62, 118, 180, 242].map(a => { const k = a * Math.PI / 180, x = Math.cos(k), y = Math.sin(k); return a === 118 ? '' : `<path d="M${150 + x * 52} ${82 + y * 52}L${150 + x * 96} ${82 + y * 80}"/>`; }).join('')}</g><circle cx="150" cy="82" r="42" fill="#ffd02e" stroke="#17140a" stroke-width="3"/><path d="M134 122h32v22a16 16 0 0 1-32 0z" fill="#8d9695" stroke="#17140a" stroke-width="3"/><g transform="translate(131 63) scale(1.6)" fill="#17140a"><path d="${ICONS.trefoil}"/></g></svg>
+        <div class="bulb"><svg viewBox="0 0 300 190" role="img" aria-label="전구 그림: 전구는 방사성물질, 빛은 방사선, 빛을 내는 능력은 방사능"><g stroke="#ffb59a" stroke-width="3" stroke-dasharray="10 7" class="ray">${[-62, -31, 0, 31, 62, 118, 180, 242].map(a => { const k = a * Math.PI / 180, x = Math.cos(k), y = Math.sin(k); return a === 118 ? '' : `<path d="M${150 + x * 52} ${82 + y * 52}L${150 + x * 96} ${82 + y * 80}"/>`; }).join('')}</g><circle cx="150" cy="82" r="42" fill="#ffd02e" stroke="#17140a" stroke-width="3"/><path d="M134 122h32v22a16 16 0 0 1-32 0z" fill="#8d9695" stroke="#17140a" stroke-width="3"/><g transform="translate(131 63) scale(1.6)" fill="#17140a"><path d="${ICONS.trefoil}"/></g></svg>
           <div class="three">${w.list.map(x => `<div><h3>${esc(x.name)}</h3><p class="act">${esc(x.like)}</p><p>${esc(x.text)}</p></div>`).join('')}</div></div>
-        <p class="must">${esc(w.lid)}</p>${src(w.source)}</section>
-      <section><h2>무엇으로 막을 수 있을까</h2><p>${esc(r.lead)}</p>${seg('wSeg', r.walls.map(x => x.name), '막는 물건')}<div class="lab"><canvas id="cvR" aria-label="종류별 방사선이 고른 물건에 막히는 그림"></canvas><div class="ctl"><div class="read" style="border:0"><p id="wT" role="status"></p></div></div></div>${src(r.source, r.note)}</section>
-      <section><h2>자연방사선은 어디에서 오나</h2><p>${esc(n.lead)}</p><div class="bars">${n.list.map(([name, v, t]) => `<div><p>${esc(name)}<small>${esc(t)}</small></p><div><i style="width:${v / top * 78}%"></i><b>${v} mSv</b></div></div>`).join('')}</div>${src(n.source, '1년에 받는 양(세계 평균)이다.')}<p>${esc(n.renew.text)}</p>${src(n.renew.source)}
+        <p class="must">${esc(w.lid)}</p>${deep(w.deep)}${src(w.source)}</section>
+      <section><h2>무엇으로 막을 수 있을까요?</h2><p>${esc(r.lead)}</p>${seg('wSeg', r.walls.map(x => x.name), '막는 물건')}<div class="lab"><canvas id="cvR" aria-label="종류별 방사선이 고른 물건에 막히는 그림"></canvas><div class="ctl"><div class="read" style="border:0"><p id="wT" role="status"></p></div></div></div><p class="src">${esc(r.note)}</p>${deep(r.deep)}${src(r.source)}</section>
+      <section><h2>자연방사선은 어디에서 오나요?</h2><p>${esc(n.lead)}</p><div class="bars">${n.list.map(([name, v, t]) => `<div><p>${esc(name)}<small>${esc(t)}</small></p><div><i style="width:${v / top * 78}%"></i><b>${v} mSv</b></div></div>`).join('')}</div>${deep(n.deep, src(n.deepSource))}${src(n.source, '1년에 받는 양(세계 평균)이에요.')}
         <h2 style="margin-top:40px">자연방사선과 인공방사선</h2>${facts(n.facts)}${src(n.factSource)}</section>`;
     },
     run() {
@@ -85,7 +87,7 @@
         const w = r.walls[wall], x0 = W < 480 ? 132 : 150, x1 = W - 14, mid = x0 + (x1 - x0) * .48, thick = [4, 9, 34, 54][wall] * Math.min(1, W / 600), lane = (H - 24) / 4; g.fillStyle = '#0f1417'; g.fillRect(0, 0, W, H);
         g.fillStyle = ['#f2efe8', '#b9c4c9', '#59656b', '#8d9695'][wall]; g.fillRect(mid, 12, thick, H - 24); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.strokeRect(mid + .5, 12.5, thick, H - 25);
         r.list.forEach((k, i) => {
-          const y = 12 + lane * (i + .5), pass = w.stop[k.id]; txt(g, k.name, 12, y - 9, W < 480 ? 12.5 : 15, '#fff', 'left'); txt(g, k.what, 12, y + 10, W < 480 ? 11 : 13, '#b3b1ac', 'left', 500); let through = 0;
+          const y = 12 + lane * (i + .5), pass = w.stop[k.id]; txt(g, k.name, 12, y - 9, W < 480 ? 14 : 15, '#fff', 'left'); txt(g, k.what, 12, y + 10, 13, '#b3b1ac', 'left', 500); let through = 0;
           for (let j = 0; j < 14; j++) { const go = ((j * 7 + i * 3) % 14 + .5) / 14 < pass, u = ((j / 14 + t * .16) % 1), x = x0 + u * (x1 - x0), yy = y + Math.sin(j * 5.3) * lane * .24; if (go) through++; if (!go && x > mid + thick * (pass ? .5 : .08)) continue; g.fillStyle = '#ffb59a'; g.strokeStyle = '#ffb59a'; g.lineWidth = 2; if (k.id === 'g') { g.beginPath(); for (let q = 0; q < 17; q++) g.lineTo(x - 8 + q, yy + Math.sin(q * 1.1) * 4); g.stroke(); } else { g.beginPath(); g.arc(x, yy, k.id === 'a' ? 6 : k.id === 'n' ? 4.5 : 2.8, 0, 7); k.id === 'n' ? g.stroke() : g.fill(); } }
           txt(g, !through ? '막힘' : through === 14 ? '통과' : '줄어듦', x1 - 4, y - lane * .34, 13, '#fff', 'right');
         });
@@ -98,26 +100,25 @@
   /* ── ② 양과 단위 ── */
   TAB.dose = {
     html() {
-      const u = D().units, r = D().rate, m = D().meters, S = App.data.scenario.stages, X = App.data.doses, LO = -5, HI = 3, pos = v => Math.max(0, Math.min(1, (Math.log10(v) - LO) / (HI - LO))) * 100;
-      const mine = Object.entries(App.state.stages).map(([id, q]) => ({ name: S[id].name + '에서 받은 선량', mSv: q.dose / 1000, me: true })).filter(q => q.mSv > 0);
+      const u = D().units, r = D().rate, c = D().compare, m = D().meters, S = App.data.scenario.stages, X = App.data.doses, LO = -5, HI = 3, pos = v => Math.max(0, Math.min(1, (Math.log10(v) - LO) / (HI - LO))) * 100;
+      const mine = Object.entries(App.state.stages).map(([id, q]) => ({ name: S[id].name + '에서 받은 양', mSv: q.dose / 1000, me: true })).filter(q => q.mSv > 0);
       // Gy로 적는 급성 영향은 재는 양이 달라 이 그래프에 넣지 않고 '몸에 미치는 영향'에 따로 둔다. 값이 같은 항목은 한 줄로 모은다
       const rows = []; for (const d of X.items.filter(d => d.unit !== 'Gy').concat(mine).sort((a, b) => a.mSv - b.mSv)) { const q = rows[rows.length - 1]; if (q && !d.me && !q.me && q.mSv === d.mSv) q.list.push(d); else rows.push({ mSv: d.mSv, me: d.me, list: [d] }); }
-      const value = q => q.mSv >= 1e-5 ? Dose.neat(q.mSv) : '0.01 µSv 미만', same = q => q.list.some(d => /^흉부 X선/.test(d.name)) ? '' : Dose.xray(q.mSv * 1000), name = ['0.01 µSv', '0.1 µSv', '1 µSv', '10 µSv', '0.1 mSv', '1 mSv', '10 mSv', '100 mSv', '1 Sv'];
+      const value = q => q.mSv >= 1e-5 ? Dose.neat(q.mSv) : '0.01 µSv 미만', same = q => q.list.some(d => /^흉부 X선/.test(d.name)) ? '' : Dose.xray(q.mSv * 1000).replace('X선 1회의', 'X선의'), name = ['0.01 µSv', '0.1 µSv', '1 µSv', '10 µSv', '0.1 mSv', '1 mSv', '10 mSv', '100 mSv', '1 Sv'];
       const axis = `<div class="axis" aria-hidden="true">${name.map((t, i) => `<span style="left:${i * 100 / (HI - LO)}%">${t}</span>`).join('')}</div>`;
-      return `<section><h2>단위 세 가지</h2>${terms(['bq', 'gy', 'sv'])}<ol class="flow">${u.list.map(x => `<li><small>${esc(x.of)}</small><h3>${x.unit} <span>${esc(x.read)}</span></h3><p class="act">${esc(x.name)}</p><p>${esc(x.text)}</p></li>`).join('')}</ol>${src(u.source)}</section>
-      <section><h2>선량률과 선량은 다르다</h2><p>${esc(r.lead)}</p>${terms(['dose'])}
-        <div class="lab"><canvas id="cvA" class="area" aria-label="시간에 따른 선량률 그래프. 색칠한 넓이가 받은 양이다"></canvas><div class="ctl">
+      return `<section><h2>단위 세 가지</h2><p>${esc(u.lead)}</p>${terms(['sv'])}<ol class="flow">${u.list.map(x => `<li><small>${esc(x.of)}</small><h3>${x.unit} <span>${esc(x.read)}</span></h3><p class="act">${esc(x.name)}</p><p>${esc(x.text)}</p></li>`).join('')}</ol>${deep(u.deep, terms(['bq', 'gy']))}${src(u.source)}</section>
+      <section><h2>선량률과 선량은 달라요</h2><p>${esc(r.lead)}</p>${terms(['dose'])}
+        <div class="lab"><canvas id="cvA" class="area" aria-label="시간에 따른 선량률 그래프. 색칠한 넓이가 받은 양"></canvas><div class="ctl">
           <label><span>바깥에 나가 있는 시간 <output id="aT"></output></span><input type="range" id="rAT" min="0" max="50" step="5" value="15"></label>
           <label><span>바깥의 선량률 <output id="aR"></output></span><input type="range" id="rAR" min="5" max="100" step="5" value="${r.high}"></label>
-          <div class="read"><strong id="aS"></strong><p>1시간 동안 받은 양(그래프의 색칠한 넓이)</p></div></div></div>
-        <p class="eq" id="aE"></p><p class="must">${esc(r.how)}</p>${src(r.source, `앞 10분은 평상시(${r.low} µSv/h), 그다음은 바깥, 나머지는 벽 뒤(${r.after} µSv/h)에 있었다고 놓았다.`)}</section>
-      <section><h2>익숙한 양과 견주어 보기</h2><p>방사선이 "있다, 없다"보다 중요한 것은 얼마나 받느냐다. 흉부 X선 1회(0.1 mSv)와 암 위험 증가가 통계로 확인되는 최저 수준(100 mSv)은 1,000배 차이가 난다.${mine.length ? '' : ' 상황 훈련을 하면 내가 받은 가상 선량도 이 그래프에 함께 나온다.'}</p>
-        ${terms(['sv', 'background'])}${axis}
-        <ul class="log">${rows.map(q => { const p = pos(q.mSv), g = q.list.map(d => d.range).filter(Boolean), a = g.length ? pos(Math.min(...g.map(x => x[0]))) : 0, b = g.length ? pos(Math.max(...g.map(x => x[1]))) : 0, end = Math.max(p, b); return `<li class="${q.me ? 'me' : ''}"><div>${q.list.map(d => `<p>${esc(d.name)}<small>${d.me ? '게임용 가상 값' : `${esc(X.sources[d.source].short)}${d.check ? ` · 다른 자료: ${esc(d.check)}` : ''}`}</small></p>`).join('')}</div><div class="track">${g.length ? `<em style="left:${a}%;width:${b - a}%"></em>` : ''}<i style="left:${p}%"></i><span class="${end > 50 ? 'in' : ''}" style="left:${end > 50 ? (g.length ? a : p) : end}%"><b>${value(q)}</b>${same(q) ? ` <small>${same(q)}</small>` : ''}</span></div></li>`; }).join('')}</ul>${axis}
-        <p class="must">${esc(D().line)}</p>
-        <h3 class="sm">자료마다 값이 다른 까닭</h3><ul class="facts">${D().vary.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-        <p class="src">로그 눈금이다. 세로선 한 칸을 오른쪽으로 갈 때마다 선량이 10배가 된다. 점은 이 페이지가 쓰는 값이고, 가는 선은 원문을 확인한 자료들의 가장 작은 값과 큰 값이다. 출처: ${Object.values(X.sources).map(App.cite).join(', ')}</p></section>
-      <section><h2>무엇으로 재나</h2><p>장비마다 답하는 물음이 다르다.</p><div class="three">${m.list.map(x => `<div><h3>${esc(x.name)}</h3><p class="act">${esc(x.ask)}</p><p>${esc(x.text)}</p><p class="cite">단위: ${esc(x.unit)}<br>게임에서: ${esc(x.game)}</p></div>`).join('')}</div>${src(m.source)}</section>`;
+          <div class="read"><strong id="aS"></strong><p>1시간 동안 받은 양이에요.</p></div></div></div>
+        <p class="must">${esc(r.how)}</p>${deep(r.deep, `<p class="eq" id="aE"></p><p>앞 10분은 평상시(${r.low} µSv/h), 그다음은 바깥에 있었다고 놓았어요. 나머지는 벽 뒤(${r.after} µSv/h)에 있었어요.</p>`)}${src(r.source, r.note)}</section>
+      <section><h2>익숙한 양과 견주어 보기</h2><p>${esc(c.lead)}${mine.length ? '' : ' ' + esc(c.mine)}</p>
+        ${terms(['background'])}<p class="act">${esc(c.axis)}</p>${axis}
+        <ul class="log">${rows.map(q => { const p = pos(q.mSv), g = q.list.map(d => d.range).filter(Boolean), a = g.length ? pos(Math.min(...g.map(x => x[0]))) : 0, b = g.length ? pos(Math.max(...g.map(x => x[1]))) : 0, end = Math.max(p, b); return `<li class="${q.me ? 'me' : ''}"><div>${q.list.map(d => `<p>${esc(d.name)}<small>${d.me ? '게임용 가상 값' : esc(X.sources[d.source].short)}</small></p>`).join('')}</div><div class="track">${g.length ? `<em style="left:${a}%;width:${b - a}%"></em>` : ''}<i style="left:${p}%"></i><span class="${end > 50 ? 'in' : ''}" style="left:${end > 50 ? (g.length ? a : p) : end}%"><b>${value(q)}</b>${same(q) ? ` <small>${same(q)}</small>` : ''}</span></div></li>`; }).join('')}</ul>${axis}
+        <p class="must">${esc(D().line)}</p><p>${esc(c.vary)}</p>
+        ${deep(c.deep, `<ul class="facts">${X.items.filter(d => d.unit !== 'Gy' && d.check).map(d => `<li><b>${esc(d.name)}</b> 다른 자료: ${esc(d.check)}</li>`).join('')}</ul>`)}<p class="src">출처: ${Object.values(X.sources).map(App.cite).join(', ')}</p></section>
+      <section><h2>무엇으로 재나요?</h2><p>${esc(m.lead)}</p><div class="three">${m.list.map(x => `<div><h3>${esc(x.name)}</h3><p class="act">${esc(x.ask)}</p><p>${esc(x.text)}</p><p class="cite">단위: ${esc(x.unit)}<br>게임에서: ${esc(x.game)}</p></div>`).join('')}</div>${src(m.source)}</section>`;
     },
     run() {
       const r = D().rate, go = () => {
@@ -133,15 +134,15 @@
   /* ── ③ 몸에 미치는 영향 ── */
   TAB.body = {
     html() {
-      const e = D().expose, d = D().decide, k = D().twoKinds, a = D().acute, X = App.data.doses, R = X.risk;
+      const e = D().expose, d = D().decide, k = D().twoKinds, a = D().acute, r = D().risk, X = App.data.doses, R = X.risk, kind = q => `<h3>${esc(q.name)}<small>예: ${esc(q.eg)} · ${esc(q.term)}</small></h3>`;
       const plot = (path, mark, y) => `<svg class="plot" viewBox="0 0 260 150" role="img" aria-label="받은 양에 따른 ${y}의 개념 그림"><path d="M34 12V122H252" fill="none" stroke="#b3b1ac" stroke-width="1.5"/>${path}<text x="143" y="143" text-anchor="middle">받은 양 →</text><text x="14" y="68" text-anchor="middle" transform="rotate(-90 14 68)">${y} →</text>${mark}</svg>`;
-      return `<section><h2>피폭과 오염은 다르다</h2><p>${esc(e.lead)}</p>${terms(['expose'])}${seg('eSeg', e.cases.map(c => c.name), '상황')}
-        <div class="expo"><div id="eP"></div><div><div class="gauges" role="status"><div><span>개인선량계</span><strong id="eD"></strong><small>받은 양</small></div><div id="eG"><span>오염검사기</span><strong id="eC"></strong><small>묻은 것</small></div></div><p id="eT"></p><p class="act" id="eL"></p></div></div>${src(e.source, '그림의 노란 점은 방사성물질, 점선은 방사선이다.')}</section>
-      <section><h2>영향의 크기를 정하는 것</h2>${facts(d.list)}${src(d.source)}</section>
-      <section><h2>영향은 두 종류로 나누어 본다</h2><div class="two"><div><h3>${k.random.name}<small>예: ${k.random.eg}</small></h3>${plot('<path d="M34 122L95 101" stroke="#ff6a35" stroke-width="3" stroke-dasharray="5 6"/><path d="M95 101L248 48" stroke="#ff6a35" stroke-width="3"/>', '<text x="40" y="73">가려내기 어려운 구간</text>', '생길 확률')}<ul class="facts">${k.random.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
-        <div><h3>${k.sure.name}<small>예: ${k.sure.eg}</small></h3>${plot('<path d="M34 122H120C160 122 176 40 248 28" fill="none" stroke="#ff6a35" stroke-width="3"/><path d="M120 16V122" stroke="#fff" stroke-dasharray="4 5"/>', '<text x="125" y="24">문턱(발단선량)</text>', '심한 정도')}<ul class="facts">${k.sure.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div></div>${src(k.source, '두 그림은 모양만 보이는 개념 그림이며 눈금이 없다.')}</section>
-      <section><h2>암 위험은 얼마나 늘어날까</h2><p>한국인이 기대수명까지 살 때 암에 걸릴 확률은 남자 ${R.life.men}%, 여자 ${R.life.women}%다. 여기에 방사선 때문에 더해지는 몫을 대략 추정하면 아래와 같다.</p>${terms(['lnt'])}<div class="wide"><table class="tbl"><thead><tr><th>받은 양</th><th>더해지는 암 위험(대략적인 추정)</th></tr></thead><tbody>${[['흉부 X선 1회', .1], ['일반인 연간 한도', 1], ['흉부 CT 1회', 6.6], ['암 위험 증가가 통계로 확인되는 최저 수준', 100]].map(([t, v]) => `<tr><td>${t} (${Dose.neat(v)})</td><td>${Dose.percent(Dose.risk(v * 1000, R.perSv))}</td></tr>`).join('')}</tbody></table></div>${App.riskNote().replace('sub', 'src')}<p class="must">${esc(D().line)}</p></section>
-      <section><h2>한꺼번에 아주 많이 받았을 때</h2><p>위의 암 위험과 다른 이야기다. 병원 검사나 이 훈련의 양보다 훨씬 많은 양을 짧은 시간에 받았을 때만 나타나는 급성 영향이다. 문턱을 넘어야 나타나고 많이 받을수록 심해지는 결정론적 영향이라, 암 위험을 어림하는 mSv가 아니라 몸이 흡수한 에너지인 흡수선량(Gy)으로 말한다.</p>${terms(['gy'])}<details class="fold"><summary>급성 영향이 나타나는 양 보기</summary><div class="wide"><table class="tbl"><thead><tr><th>나타나는 영향</th><th>한꺼번에 받은 양</th></tr></thead><tbody>${a.list.map(([t, v]) => `<tr><td>${esc(t)}</td><td>${esc(v)}</td></tr>`).join('')}${X.items.filter(x => x.unit === 'Gy').map(x => `<tr><td>${esc(x.name)}</td><td>약 ${x.mSv / 1000} Gy</td></tr>`).join('')}</tbody></table></div>${src(a.source.concat('마지막 두 줄은 강의자료 39쪽'), a.note)}</details></section>`;
+      return `<section><h2>피폭과 오염은 달라요</h2><p>${esc(e.lead)}</p>${terms(['expose'])}${seg('eSeg', e.cases.map(c => c.name), '상황')}
+        <div class="expo"><div id="eP"></div><div><div class="gauges" role="status"><div><span>개인선량계</span><strong id="eD"></strong><small>받은 양</small></div><div id="eG"><span>오염검사기</span><strong id="eC"></strong><small>묻은 것</small></div></div><p id="eT"></p><p class="act" id="eL"></p></div></div><p class="src">${esc(e.note)}</p>${deep(e.deep, terms(['external']))}${src(e.source)}</section>
+      <section><h2>영향의 크기를 정하는 것</h2>${facts(d.list)}${deep(d.deep)}${src(d.source)}</section>
+      <section><h2>영향은 두 가지로 나누어 봐요</h2><div class="two"><div>${kind(k.random)}${plot('<path d="M34 122L95 101" stroke="#ff6a35" stroke-width="3" stroke-dasharray="5 6"/><path d="M95 101L248 48" stroke="#ff6a35" stroke-width="3"/>', '<text x="40" y="73">가려내기 어려운 구간</text>', '생길 확률')}<ul class="facts">${k.random.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
+        <div>${kind(k.sure)}${plot('<path d="M34 122H120C160 122 176 40 248 28" fill="none" stroke="#ff6a35" stroke-width="3"/><path d="M120 16V122" stroke="#fff" stroke-dasharray="4 5"/>', '<text x="125" y="24">문턱</text>', '심한 정도')}<ul class="facts">${k.sure.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div></div><p class="src">${esc(k.note)}</p>${deep(k.deep, terms(['stochastic', 'lnt']))}${src(k.source)}</section>
+      <section><h2>암 위험은 얼마나 늘어날까요?</h2><p>${esc(r.lead.replace('{men}', R.life.men).replace('{women}', R.life.women))}</p><div class="wide"><table class="tbl"><thead><tr><th>받은 양</th><th>더해지는 암 위험(대략적인 추정)</th></tr></thead><tbody>${[['흉부 X선 1회', .1], ['일반인 연간 한도', 1], ['흉부 CT 1회', 6.6], ['암 위험 증가가 통계로 확인되는 최저 수준', 100]].map(([t, v]) => `<tr><td>${t} (${Dose.neat(v)})</td><td>${Dose.percent(Dose.risk(v * 1000, R.perSv))}</td></tr>`).join('')}</tbody></table></div><p>${esc(r.note)}</p><p class="must">${esc(D().line)}</p>${deep([], App.riskNote() + terms(['lnt']))}</section>
+      <section><h2>한꺼번에 아주 많이 받았을 때</h2><p>${esc(a.lead)}</p>${deep(a.deep, `<div class="wide"><table class="tbl"><thead><tr><th>나타나는 영향</th><th>한꺼번에 받은 양</th></tr></thead><tbody>${a.list.map(([t, v]) => `<tr><td>${esc(t)}</td><td>${esc(v)}</td></tr>`).join('')}${X.items.filter(x => x.unit === 'Gy').map(x => `<tr><td>${esc(x.name)}</td><td>약 ${x.mSv / 1000} Gy</td></tr>`).join('')}</tbody></table></div>${terms(['gy'])}${src(a.source.concat('마지막 두 줄은 강의자료 39쪽'), a.note)}`)}</section>`;
     },
     run() { const C = D().expose.cases; pick('eSeg', i => { const c = C[i]; $('eP').innerHTML = Learn.person(c.id); $('eD').textContent = c.dose; $('eC').textContent = c.check; $('eG').className = /^반응 있음/.test(c.check) ? 'hit' : c.id === 'clean' ? 'ok' : ''; $('eT').textContent = c.text; $('eL').textContent = c.leave; }); }
   };
@@ -149,18 +150,18 @@
   /* ── ④ 받는 양 줄이기 ── */
   TAB.less = {
     html() {
-      const s = D().shelter, c = D().clean, k = D().concrete, cm = mu => Math.LN2 / (mu * k.density); // 반가층(cm) = ln2 ÷ (질량감쇠계수 × 밀도)
-      return `<section><h2>시간, 거리, 차폐로 선량이 달라진다</h2><p>슬라이더를 움직여 보세요. 왼쪽 선원에서 1 m 떨어진 곳에 가림막 없이 60분 있을 때를 100으로 놓았다. 받는 양을 이렇게 줄이는 것이 ALARA 원칙이다.</p>${terms(['alara', 'hvl', 'rate'])}
-        <div class="lab"><canvas id="cvT" aria-label="선원, 가림막, 사람의 위치와 선량 분포 그림"></canvas><div class="ctl">
+      const T = D().tools, s = D().shelter, c = D().clean, k = D().concrete, cm = mu => Math.LN2 / (mu * k.density); // 반가층(cm) = ln2 ÷ (질량감쇠계수 × 밀도)
+      return `<section><h2>짧게, 멀리, 막고 있으면 줄어요</h2><p>${esc(T.lead)}</p>
+        <div class="lab"><canvas id="cvT" aria-label="방사선이 나오는 곳, 가림막, 사람의 위치와 선량 분포 그림"></canvas><div class="ctl">
           <label><span>시간 <output id="oT"></output></span><input type="range" id="rT" min="5" max="60" step="5" value="30"></label>
           <label><span>거리 <output id="oD"></output></span><input type="range" id="rD" min="1" max="10" step="0.5" value="3"></label>
-          <label><span>차폐 <output id="oS"></output></span><input type="range" id="rS" min="0" max="6" step="1" value="1"></label>
-          <div class="read"><strong id="oR"></strong><p>기준을 100으로 놓은 상대 선량</p></div></div></div>
-        <p class="eq" id="oE"></p><p class="must">${esc(D().wall)}</p><p class="src">점선원의 역제곱 법칙과 반가층(선량률을 절반으로 줄이는 두께)으로 계산한 상대값이다. 시간, 거리, 차폐의 관계는 원자력과AI입문 강의자료 7쪽과 38쪽에 있다. 가림막에서 튕겨 나오는 방사선은 넣지 않았으므로 같은 겹수라도 실제로는 이보다 덜 줄어든다.</p>
-        <h3 class="sm">실제 콘크리트와 견주기</h3><p>${esc(k.lead)}</p><div class="wide"><table class="tbl"><thead><tr><th>감마선의 에너지</th><th>절반이 되는 콘크리트 두께</th></tr></thead><tbody>${k.list.map(([e, mu]) => `<tr><td>${e} MeV</td><td>약 ${cm(mu).toFixed(1)} cm</td></tr>`).join('')}<tr><td>게임의 벽</td><td>${100 / App.data.levels.common.hvlPerMeter} cm (가상 값)</td></tr></tbody></table></div>${src(k.source, k.note)}</section>
-      <section><h2>실내에 들어가면 얼마나 줄어들까</h2><p>${esc(s.lead)}</p>
+          <label><span>막는 벽 <output id="oS"></output></span><input type="range" id="rS" min="0" max="6" step="1" value="1"></label>
+          <div class="read"><strong id="oR"></strong><p>처음을 100으로 놓았을 때 받는 양이에요.</p></div></div></div>
+        <p>${esc(T.unit)}</p><p class="must">${esc(D().wall)}</p>
+        ${deep(T.deep, `<p class="eq" id="oE"></p>${terms(['alara', 'hvl', 'rate'])}<h3 class="sm">${esc(k.title)}</h3><p>${esc(k.lead)}</p><div class="wide"><table class="tbl"><thead><tr><th>감마선의 에너지</th><th>절반이 되는 콘크리트 두께</th></tr></thead><tbody>${k.list.map(([e, mu]) => `<tr><td>${e} MeV</td><td>약 ${cm(mu).toFixed(1)} cm</td></tr>`).join('')}<tr><td>게임의 벽</td><td>${100 / App.data.levels.common.hvlPerMeter} cm (가상 값)</td></tr></tbody></table></div>${src(k.source, k.note)}`)}${src(T.source)}</section>
+      <section><h2>실내에 들어가면 얼마나 줄어들까요?</h2><p>${esc(s.lead)}</p>
         <div class="ctl flat"><label><span>바깥 선량률 <output id="sR"></output></span><input type="range" id="rR" min="0" max="6" step="1" value="3"></label><label><span>머무는 시간 <output id="sH"></output></span><input type="range" id="rH" min="1" max="48" step="1" value="12"></label></div>
-        <div class="bars" id="sB" role="status"></div><p class="must">${esc(s.air.text)}</p>${src(s.source, s.note)}</section>
+        <div class="bars" id="sB" role="status"></div><p class="must">${esc(s.air.text)}</p><p>${esc(s.note)}</p>${deep(s.deep)}${src(s.source)}</section>
       <section><h2>옷에 묻었을지 모를 때</h2><ol class="steps">${c.list.map(([t, d]) => `<li><b>${esc(t)}</b>${esc(d)}</li>`).join('')}</ol>${App.quote('wash')}${src(c.source, c.note)}</section>`;
     },
     run() {
@@ -171,12 +172,12 @@
         for (let j = 0; j < P; j++) for (let i = 0; i < Q; i++) { const x = i / Q * W, y = j / P * H, r = Math.hypot(x - sx, y - sy) / m, v = Dose.inverseSquare(100, r) * (x > wall ? Dose.halfLayers(n) : 1), k = Dose.norm(v, [.05, 100]); im.data.set([...Dose.ramp(k), 60 + k * 175], (j * Q + i) * 4); }
         c.putImageData(im, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(q, 0, 0, W, H);
         g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; for (let i = 1; i <= 10; i++) { g.beginPath(); g.moveTo(sx + i * m, H - 30); g.lineTo(sx + i * m, H - 22); g.stroke(); if (W > 480 || i % 2) txt(g, i + ' m', sx + i * m, H - 11, 13, '#fff', 'center', 500); }
-        for (let i = 0; i < n; i++) { const w = Math.min(9, m * .13); g.fillStyle = i % 2 ? '#8d9695' : '#aab3b1'; g.fillRect(wall + i * (w + 1.5), H * .12, w, H * .74); } if (n) txt(g, `반가층 ${n}겹`, wall - 4, H * .07, 14, '#fff', 'left');
+        for (let i = 0; i < n; i++) { const w = Math.min(9, m * .13); g.fillStyle = i % 2 ? '#8d9695' : '#aab3b1'; g.fillRect(wall + i * (w + 1.5), H * .12, w, H * .74); } if (n) txt(g, `막는 벽 ${n}겹`, wall - 4, H * .07, 14, '#fff', 'left');
         g.fillStyle = '#ffd02e'; g.beginPath(); g.arc(sx, sy, 24, 0, 7); g.fill(); drawIcon(g, 'trefoil', sx - 19, sy - 19, 38, '#17140a');
         const px = Math.min(W - 26, sx + d * m), b = sy - 66; g.setLineDash([6, 5]); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx + 26, sy); g.lineTo(px - 16, sy); g.stroke(); g.setLineDash([]);
         g.fillStyle = '#fff'; g.strokeStyle = '#10181d'; g.lineWidth = 3; for (const f of ['stroke', 'fill']) { g.beginPath(); g.arc(px, b + 18, 11, 0, 7); g[f](); g.beginPath(); g.roundRect(px - 13, b + 32, 26, 40, 9); g[f](); g.beginPath(); g.roundRect(px - 11, b + 68, 9, 42, 4); g.roundRect(px + 2, b + 68, 9, 42, 4); g[f](); }
         const a = -Math.PI / 2, cy = b - 18; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 7; g.beginPath(); g.arc(px, cy, 14, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.beginPath(); g.arc(px, cy, 14, a, a + t / 60 * Math.PI * 2); g.stroke();
-        const R = t / 60 / (d * d) * Dose.halfLayers(n) * 100; $('oT').textContent = t + '분'; $('oD').textContent = d + ' m'; $('oS').textContent = n ? `반가층 ${n}겹` : '없음'; $('oR').textContent = R >= 10 ? R.toFixed(0) : R >= 1 ? R.toFixed(1) : R.toFixed(2);
+        const R = t / 60 / (d * d) * Dose.halfLayers(n) * 100; $('oT').textContent = t + '분'; $('oD').textContent = d + ' m'; $('oS').textContent = n ? n + '겹' : '없음'; $('oR').textContent = R >= 10 ? R.toFixed(0) : R >= 1 ? R.toFixed(1) : R.toFixed(2);
         $('oE').textContent = `100 × (${t} ÷ 60) × (1 ÷ ${d}²) × (1/2)${['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'][n]} = ${$('oR').textContent}`;
       }); for (const i of ['rT', 'rD', 'rS']) $(i).oninput = draw; draw();
     }
@@ -197,12 +198,13 @@
     html() {
       const p = D().power, g = D().guard, site = App.data.site.guide, L = App.data.scenario.stages.tour.live;
       return `<section><h2>전기를 만드는 원리</h2><p>${esc(p.lead)}</p><ol class="seg pick chain" id="pSeg">${p.steps.map((s, i) => `<li><button type="button" data-i="${i}" aria-pressed="${!i}">${i + 1}. ${esc(s.name)}</button></li>`).join('')}</ol>
-        <div class="powerbox">${POWER}<div class="read" role="status"><b id="pA"></b><p id="pT"></p><div class="row"><button type="button" class="pill" id="pN">다음 단계</button></div></div></div><p class="src">주황 점선은 원자로를 도는 물, 흰 점선은 증기와 물, 파란 점선은 바닷물, 노란 점선은 전기다. ${esc(p.note)}</p>${src(p.source)}</section>
-      <section><h2>훈련에 나오는 발전소의 지도</h2><p>상황 훈련의 '평상시 견학'에서 직접 걸어 볼 수 있다.</p>
-        <div class="plant"><canvas id="cvP" width="1360" height="1200" aria-label="가상 발전소 지도: 바다 쪽에 터빈건물, 그 남쪽에 격납건물을 감싼 보조건물, 두 호기 사이에 복합건물이 있다"></canvas><ul class="facts">${site.map(x => `<li><b>${esc(x.name)}</b> ${esc(x.text)}${x.more ? ' ' + esc(x.more) : ''}<small>${esc(x.source)}</small></li>`).join('')}</ul></div>
-        <p class="src">공개된 APR1400 자료의 배치를 단순하게 만든 가상 부지이며 특정 발전소의 도면이 아니다. ${esc(L.text)} <a href="${esc(L.url)}" target="_blank" rel="noopener">${esc(L.name)}</a></p></section>
-      <section><h2>안전 설비는 왜 여러 개일까</h2><p>${esc(g.lead)}</p><div class="two"><div><h3>방사성물질을 가두는 다섯 겹</h3><svg class="onion" viewBox="0 0 240 200" role="img" aria-label="연료 알갱이부터 격납건물 바깥벽까지 다섯 겹의 방벽">${[92, 76, 58, 40, 22].map((r, i) => `<circle cx="120" cy="100" r="${r}" fill="${['#2b353a', '#3a474e', '#4a5a62', '#7b5a45', '#ff6a35'][i]}" stroke="#dbe3e6" stroke-width="2"/><text x="120" y="${100 - r + (i === 4 ? 27 : 13)}">${5 - i}</text>`).join('')}</svg><ol class="steps">${g.layers.map(([, n, t]) => `<li><b>${esc(n)}</b>${esc(t)}</li>`).join('')}</ol></div>
-        <div><h3>설비를 두는 세 가지 원칙</h3>${facts(g.list)}<h3 style="margin-top:26px">후쿠시마 사고에서 배운 것</h3><p>${esc(g.case)}</p><p>${esc(g.bomb)}</p></div></div>${src(g.source)}</section>`;
+        <div class="powerbox">${POWER}<div class="read" role="status"><b id="pA"></b><p id="pT"></p><div class="row"><button type="button" class="pill" id="pN">다음 단계</button></div></div></div><p class="src">${esc(p.legend)} ${esc(p.note)}</p>${deep(p.deep)}${src(p.source)}</section>
+      <section><h2>훈련에 나오는 발전소의 지도</h2><p>상황 훈련의 '평상시 견학'에서 직접 걸어 볼 수 있어요.</p>
+        <div class="plant"><canvas id="cvP" width="1360" height="1200" aria-label="가상 발전소 지도: 바다 쪽에 터빈건물, 그 남쪽에 격납건물을 감싼 보조건물, 두 호기 사이에 복합건물"></canvas><ul class="facts">${site.map(x => `<li><b>${esc(x.name)}</b> ${esc(x.text)}</li>`).join('')}</ul></div>
+        ${App.deep(`<ul class="facts">${site.map(x => `<li><b>${esc(x.name)}</b> ${esc(x.more || '')}<small>출처: ${esc(x.source)}</small></li>`).join('')}</ul>`)}
+        <p class="src">공개된 원자로(APR1400) 자료의 배치를 단순하게 만든 가상 부지예요. 특정 발전소의 도면이 아니에요. ${esc(L.text)} <a href="${esc(L.url)}" target="_blank" rel="noopener">${esc(L.name)}</a></p></section>
+      <section><h2>안전 설비는 왜 여러 개일까요?</h2><p>${esc(g.lead)}</p><div class="two"><div><h3>방사성물질을 가두는 다섯 겹</h3><svg class="onion" viewBox="0 0 240 200" role="img" aria-label="연료 알갱이부터 격납건물 바깥벽까지 다섯 겹의 방벽">${[92, 76, 58, 40, 22].map((r, i) => `<circle cx="120" cy="100" r="${r}" fill="${['#2b353a', '#3a474e', '#4a5a62', '#7b5a45', '#ff6a35'][i]}" stroke="#dbe3e6" stroke-width="2"/><text x="120" y="${100 - r + (i === 4 ? 27 : 13)}">${5 - i}</text>`).join('')}</svg><ol class="steps">${g.layers.map(([, n, t]) => `<li><b>${esc(n)}</b>${esc(t)}</li>`).join('')}</ol></div>
+        <div><h3>설비를 두는 방법 세 가지</h3>${facts(g.list)}<h3 style="margin-top:26px">후쿠시마 사고에서 배운 것</h3><p>${esc(g.case)}</p><p>${esc(g.bomb)}</p></div></div>${deep(g.deep, terms(['decayheat']))}${src(g.source)}</section>`;
     },
     run() { Game.siteMap($('cvP')); const S = D().power.steps; let n = 0; $('pw').classList.toggle('still', calm()); pick('pSeg', i => { n = i; const s = S[i]; $('pw').dataset.on = i + 1; $('pA').textContent = `${i + 1}. ${s.name} (${s.at})`; $('pT').textContent = s.text; $('pN').textContent = i < S.length - 1 ? '다음 단계' : '처음부터 보기'; }); $('pN').onclick = () => $('pSeg').querySelectorAll('button')[(n + 1) % S.length].click(); }
   };
@@ -210,15 +212,16 @@
   /* ── ⑥ 비상 때 행동 ── */
   TAB.act = {
     html() {
-      const A = App.data.actions, S = App.data.scenario.stages, m = D().move;
-      return `<section><h2>비상 단계마다 할 일이 다르다</h2><div class="three">${Game.SCORED.map(id => `<div><h3 class="c-${id}">${S[id].name}</h3><p>${esc(A.actions[id].range)}</p><p class="act">${esc(A.actions[id].text)}</p></div>`).join('')}</div><p class="src">단계의 범위와 주민의 행동요령이다. 백색비상의 범위를 법령은 '원자력시설의 건물 내', 도봉구청은 '원자로건물 내부'라고 적는다. 훈련은 법령을 따랐다. 출처: ${App.cite(A.sources.dobong)}, ${App.cite(D().sources.law3)}</p></section>
-      <section><h2>있는 곳에 따라 다르다</h2><div class="wide"><table class="tbl"><thead><tr><th>있는 곳</th><th>하는 일</th><th>덧붙임</th></tr></thead><tbody>${D().who.map(r => `<tr>${r.map((t, i) => i ? `<td>${esc(t)}</td>` : `<th scope="row">${esc(t)}</th>`).join('')}</tr>`).join('')}</tbody></table></div></section>
-      <section><h2>옥내대피와 대피</h2><p>${esc(m.lead)}</p><div class="two">${m.list.map(x => `<div><h3>${esc(x.name)}</h3><p>${esc(x.text)}</p><p class="cite">${esc(x.when)}</p></div>`).join('')}</div><p class="must">${esc(m.note)}</p>${src(m.source)}</section>
+      const A = App.data.actions, S = App.data.scenario.stages, m = D().move, G = D().stage;
+      return `<section><h2>비상 단계마다 할 일이 달라요</h2><p>${esc(G.note)}</p><div class="three">${Game.SCORED.map(id => `<div><h3 class="c-${id}">${S[id].name}</h3><p>${esc(A.actions[id].range)}</p><p class="act">${esc(A.actions[id].text)}</p></div>`).join('')}</div>${deep(G.deep)}<p class="src">출처: ${App.cite(A.sources.dobong)}, ${App.cite(D().sources.law3)}</p></section>
+      <section><h2>있는 곳에 따라 달라요</h2><div class="wide"><table class="tbl"><thead><tr><th>있는 곳</th><th>하는 일</th><th>덧붙임</th></tr></thead><tbody>${D().who.map(r => `<tr>${r.map((t, i) => i ? `<td>${esc(t)}</td>` : `<th scope="row">${esc(t)}</th>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+      <section><h2>옥내대피와 대피</h2><p>${esc(m.lead)}</p><div class="two">${m.list.map(x => `<div><h3>${esc(x.name)}</h3><p>${esc(x.text)}</p></div>`).join('')}</div><p class="must">${esc(m.note)}</p>${deep(m.deep)}${src(m.source)}</section>
       <section><h2>상황별 행동요령</h2>${[['실내로 대피하라는 안내를 받았을 때', 'window'], ['집이 멀 때', 'outside'], ['집에 들어왔을 때', 'wash'], ['대피하라는 안내를 받았을 때', 'leave'], ['가족이 학교에 있을 때', 'school'], ['가족의 안부가 궁금할 때', 'meet'], ['구호소에 도착했을 때', 'scan'], ['검사에서 오염이 나왔을 때', 'found'], ['대피소에서 받는 도움', 'shelter']].map(([t, k]) => `<h3 class="sm">${t}</h3>${App.quote(k)}`).join('')}</section>
-      <section><h2>실제 상황에서는 여기에서 안내가 온다</h2>${Pages.notice()}<p class="must">${esc(A.program)}</p></section>`;
+      <section><h2>실제 상황에서는 여기에서 안내가 와요</h2>${Pages.notice()}</section>`;
     }
   };
 
   /* ── ⑦ 자주 묻는 질문 ── */
-  TAB.ask = { html: () => `<section><h2>자주 묻는 질문</h2><p>${esc(D().faqNote)}</p><div class="faq">${D().faq.map(f => `<details class="fold"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p>${src(f.source)}</details>`).join('')}</div><p class="must">${esc(App.data.actions.program)}</p></section>` };
+  TAB.ask = { html: () => { const words = Object.keys(App.data.terms).filter(k => k[0] !== '_'); return `<section><h2>자주 묻는 질문</h2><p>${esc(D().faqNote)}</p><div class="faq">${D().faq.map(f => `<details class="fold"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p>${f.deep ? deep(f.deep) : ''}${src(f.source)}</details>`).join('')}</div></section>
+    <section><h2>낱말 풀이</h2><p>궁금한 낱말을 누르면 쉬운 설명이 나와요.</p>${terms(words.filter(k => !App.data.terms[k].ai))}${App.deep(`<p>'더 알아보기: 원자력과 AI' 화면에 나오는 낱말이에요.</p>${terms(words.filter(k => App.data.terms[k].ai))}`)}</section>`; } };
 })();

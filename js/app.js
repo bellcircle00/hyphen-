@@ -20,6 +20,8 @@
   };
   /** 용어 옆의 물음표 단추. data/terms.json의 이름을 준다 */
   App.term = (key, label) => `<button type="button" class="term" data-term="${key}">${App.esc(label || App.data.terms[key].name)}<i aria-hidden="true">?</i><span class="sr"> 뜻 보기</span></button>`;
+  /** 접어 두는 깊은 내용. 기본 화면은 쉬운 말로 쓰고, 식·숫자의 뜻·전문용어는 이 안에 넣는다 */
+  App.deep = html => `<details class="fold deep"><summary><span>더 자세히 <small>(원자력공학과 수업 내용)</small></span></summary><div>${html}</div></details>`;
   /** 받은 양(µSv)의 추가 암 위험(대략적인 추정)을 평생 암에 걸릴 확률과 나란히 보여 준다. 값과 출처는 data/doses.json의 risk */
   App.riskNote = () => { const r = App.data.doses.risk; return `<p class="sub">${App.esc(r.note)} 출처: ${r.sources.map(App.cite).join(', ')}</p>`; };
   App.risk = uSv => { const r = App.data.doses.risk; return `<details class="fold risk"><summary><span>추가 암 위험은 ${Dose.percent(Dose.risk(uSv, r.perSv))}(대략적인 추정). 평생 암에 걸릴 확률은 남자 ${r.life.men}%, 여자 ${r.life.women}%</span></summary>${App.riskNote()}</details>`; };
@@ -48,9 +50,9 @@
   function first() {
     const d = App.data.quiz.survey, box = $('ask'), behind = [$('visor'), $('page')];
     const close = () => { App.state.asked = true; App.save(); box.hidden = true; box.innerHTML = ''; behind.forEach(e => e.inert = false); };
-    box.innerHTML = `<div class="glass" role="dialog" aria-modal="true" aria-labelledby="askT" tabindex="-1"><h2 id="askT">시작 전 설문 ${d.items.length}문항</h2><p class="sub">지금 드는 생각을 그대로 고르세요. 답은 이 기기에만 저장되고, 마지막에 같은 문항과 견주어 무엇이 달라졌는지 봅니다. 이름은 묻지 않습니다.</p>${Pages.likert(d, 'pre')}<div class="row"><button class="main" id="aOk">답하고 시작</button><button class="pill" id="aSkip">건너뛰기</button>${d.preUrl ? `<a class="pill" href="${App.esc(d.preUrl)}" target="_blank" rel="noopener">구글 폼으로 답하기</a>` : ''}</div><p class="sub" id="aErr" role="alert"></p></div>`;
+    box.innerHTML = `<div class="glass" role="dialog" aria-modal="true" aria-labelledby="askT" tabindex="-1"><h2 id="askT">시작 전 설문 ${d.items.length}문항</h2><p class="sub">지금 드는 생각을 그대로 골라 주세요. 답은 이 기기에만 저장되고, 이름은 묻지 않아요. 마지막에 같은 문항으로 무엇이 달라졌는지 볼 수 있어요.</p>${Pages.likert(d, 'pre')}<div class="row"><button class="main" id="aOk">답하고 시작</button><button class="pill" id="aSkip">건너뛰기</button>${d.preUrl ? `<a class="pill" href="${App.esc(d.preUrl)}" target="_blank" rel="noopener">구글 폼으로 답하기</a>` : ''}</div><p class="sub" id="aErr" role="alert"></p></div>`;
     box.hidden = false; behind.forEach(e => e.inert = true); box.scrollTop = 0; box.firstChild.focus({ preventScroll: true });
-    $('aSkip').onclick = close; $('aOk').onclick = () => { const v = Pages.readLikert(d, 'pre'); if (!v) { $('aErr').textContent = '아직 고르지 않은 문항이 있습니다.'; return; } App.state.pre = v; close(); };
+    $('aSkip').onclick = close; $('aOk').onclick = () => { const v = Pages.readLikert(d, 'pre'); if (!v) { $('aErr').textContent = '아직 고르지 않은 문항이 있어요.'; return; } App.state.pre = v; close(); };
   }
 
   async function start() {
@@ -60,12 +62,12 @@
       names.forEach((n, i) => App.data[n] = got[i]);
     } catch (e) {
       $('home').hidden = true; $('load').innerHTML = location.protocol === 'file:'
-        ? '<p style="padding:30px;max-width:34em">파일을 더블클릭해서 열면 브라우저가 data 폴더를 읽지 못합니다. VS Code의 Live Server로 열거나, 이 폴더에서 <b>python -m http.server</b>를 실행한 뒤 <b>localhost:8000</b>으로 접속하세요.</p>'
-        : '<p style="padding:30px">데이터를 불러오지 못했습니다. 새로고침해 주세요.</p>';
+        ? '<p style="padding:30px;max-width:34em">파일을 더블클릭해서 열면 브라우저가 data 폴더를 읽지 못해요. VS Code의 Live Server로 열거나, 이 폴더에서 <b>python -m http.server</b>를 실행한 뒤 <b>localhost:8000</b>으로 접속하세요.</p>'
+        : '<p style="padding:30px">데이터를 불러오지 못했어요. 새로고침해 주세요.</p>';
       return;
     }
     // 물음표 단추를 누르면 용어 풀이 창이 열린다
-    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-term]'); if (!b) return; const t = App.data.terms[b.dataset.term]; $('termT').textContent = t.name; $('termP').textContent = t.text; $('termS').textContent = t.source ? '출처: ' + t.source : ''; $('term').showModal(); });
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-term]'); if (!b) return; const t = App.data.terms[b.dataset.term]; $('termT').textContent = t.name; $('termP').textContent = t.text; $('termM').hidden = !t.more; $('termM').open = false; $('termM').lastElementChild.textContent = t.more || ''; $('termS').textContent = t.source ? '출처: ' + t.source : ''; $('term').showModal(); });
     $('term').addEventListener('click', e => { if (e.target === $('term') || e.target.closest('button')) $('term').close(); });
     Intro.init(); Game.init(); addEventListener('hashchange', route); route();
   }
