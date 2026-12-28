@@ -3,7 +3,7 @@
  */
 (function () {
   'use strict';
-  const T = THREE, FONT = '"Noto Sans KR", sans-serif';
+  const T = THREE, FONT = '"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif';
   const C = { green: '#3be477', yellow: '#ffd02e', red: '#ff4a3d', blue: '#4b94ff', white: '#eef3f5' };
 
   /* ── 난수·무늬 ─────────────────────────────────────── */

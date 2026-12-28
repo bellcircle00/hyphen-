@@ -3,7 +3,7 @@
    그림 도구(fit, txt, area, person)는 게임의 결과·오염검사 화면과 다른 배우기 화면도 함께 쓴다. */
 (function () {
   'use strict';
-  const $ = id => document.getElementById(id), esc = s => App.esc(s), Learn = window.Learn = {}, FONT = '"Noto Sans KR",sans-serif';
+  const $ = id => document.getElementById(id), esc = s => App.esc(s), Learn = window.Learn = {}, FONT = '"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif';
   const still = matchMedia('(prefers-reduced-motion:reduce)'), calm = () => still.matches || !!App.state.calm; // 움직임을 줄이는 설정이면 그림을 멈춰 둔다
 
   /* ── 그림 도구 ── */

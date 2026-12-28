@@ -19,6 +19,7 @@
 - 게임 속 선량(`data/levels.json`)은 가상 값이다. 화면에서 가상 값이라는 설명을 지우지 않는다. `hvlPerMeter` 5도 가상 값이므로 실제 콘크리트의 값처럼 쓰지 않는다.
 - "안전하다/위험하다"는 판정 문구를 쓰지 않고 비교 기준을 함께 보여준다. 의약품은 "지자체 안내에 따름"으로만 쓴다.
 - AI 화면에는 "합성 데이터로 학습한 교육용 모형 · 실제 원전 판단에 쓰지 않음"과 학습 범위 감시기를 둔다. AI는 보조이고, 비상 단계 발령과 대피는 정해진 절차와 지자체 안내를 따른다고 쓴다. 정확도와 오차는 실제로 잰 값만 쓴다. `data/ai/`의 가중치는 합쳐서 100 KB를 넘기지 않는다.
+- 휴대폰 훈련 화면(폭 700 px 이하나 높이 530 px 이하)에 떠 있는 글 상자는 위쪽 한 줄과 아래쪽 안내 상자, 둘뿐이다. 새 글은 상자를 늘리지 말고 `js/game.js`의 `say()`(차례대로)나 `tell()`(먼저)로 안내 상자에 넣는다. 글자는 본문 16 px, 보조 14 px 이상, 누르는 곳은 44 px 이상, 글꼴은 기기의 것을 쓴다.
 - 초보자 프로젝트이므로 코드에 한국어 주석을 단다.
 
 ## 파일
@@ -42,14 +43,17 @@
 | `js/people.js`, `js/crowd.js` | 사람 모델과 동작, 함께 대피하는 무리의 움직임 |
 | `js/crisis.js`, `js/sound.js` | 불·증기·경광등·폭발 연출, 사이렌·방송·발소리·숨소리 |
 | `js/game.js` | 조작, 걷기·달리기, 1·3인칭 카메라, 임무와 훈련 규칙, HUD, 견학 설명, 결과 |
+| `js/notice.js` | 훈련 중 안내 글(방송, 알림, 외침)의 차례. 겹치면 하나씩, 최소 시간, 눌러서 다음, 지나간 글 기록 |
+| `js/hud.js` | 휴대폰 훈련 화면의 위쪽 한 줄과 안내 상자, '자세히'·메뉴·알림 기록 창. 상자의 글은 `data/scenario.json`의 `guide` |
 | `js/cards.js` | 가족의 전화 카드 |
 | `js/learn.js` | 방사선 바로 알기의 일곱 갈래, 선량률 그래프(`Learn.area`), 사람 그림 |
 | `js/share.js` | 결과 카드 그림, 보내기·저장 |
 | `js/pages.js` | 바람과 대피(CNN 부분은 `js/ai.js`), 전화 연습, 퀴즈, 내 기록(설문 비교, 응답 모으기, CSV) |
 | `js/app.js` | 데이터 읽기, 화면 전환(#이름), 시작 전 설문, 용어 풀이 창, 저장, 3D 파일을 늦게 불러오기 |
+| `docs/screens/` | 고치기 전후의 휴대폰 화면 사진과 글자 수 비교(`README.md`) |
 | `docs/code-guide.md` | 파일별 역할과 선량 계산 흐름 설명 한 장 |
 | `docs/model-review.md`, `docs/sources.md` | 계산 모델의 가정·한계·독립 시험·미검증 목록, 출처 목록과 자료마다 값이 다른 까닭 |
 
 ## 확인
 - 실행: `python -m http.server` 후 http://localhost:8000 (파일을 더블클릭하면 JSON을 읽지 못한다)
-- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `reactor.test.js`는 원자로 출력 맞추기 체험, `intro.test.js`는 30초 설명 카드의 글과 막대, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다. `js/plume.js`의 식을 바꾸면 `python ml/plume_cnn.py`도 다시 돌린다)
+- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `reactor.test.js`는 원자로 출력 맞추기 체험, `intro.test.js`는 30초 설명 카드의 글과 막대, `notice.test.js`는 안내 글의 차례와 할 일 글, 글자 크기, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다. `js/plume.js`의 식을 바꾸면 `python ml/plume_cnn.py`도 다시 돌린다)

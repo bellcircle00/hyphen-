@@ -30,15 +30,13 @@
   App.need3D = () => ready = ready || (async () => {
     if (!window.THREE) await script('lib/three.min.js');
     for (const f of ['people', 'crowd', 'crisis', 'world']) if (!window[f[0].toUpperCase() + f.slice(1)]) await script('js/' + f + '.js');
-    // 3D 표지판 글씨에 쓸 글꼴도 함께 받는다(최대 2.5초)
-    const fonts = Promise.race([Promise.all(['700', '900'].map(w => document.fonts.load(w + ' 40px "Noto Sans KR"', '집결장소출입통제방사선관리구역오염검사비상구대피버스개인선량계격납터빈보조복합건물'))), new Promise(r => setTimeout(r, 2500))]).catch(() => { /* 기본 글꼴 사용 */ });
-    await Promise.all([People.load(), fonts]);
+    await People.load();
   })().catch(e => { ready = null; throw e; });
 
   /* ── 화면 전환 ── */
   const PAGES = ['learn', 'wind', 'ai', 'phone', 'quiz', 'record'];
   function route() {
-    Intro.hide(); const [name, sub] = (location.hash.slice(1) || 'home').replace(/[^a-z-]/g, '').split('-'), page = PAGES.includes(name);
+    Intro.hide(); Hud.hide(); const [name, sub] = (location.hash.slice(1) || 'home').replace(/[^a-z-]/g, '').split('-'), page = PAGES.includes(name);
     $('visor').hidden = !!page; $('page').hidden = !page; document.body.style.overflow = page ? '' : 'hidden';
     if (page) { Game.pause(true); document.querySelectorAll('nav a').forEach(a => { const on = a.hash === '#' + name; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); Pages[name](sub); scrollTo(0, 0); }
     else { Game.pause(false); Game.home(); }

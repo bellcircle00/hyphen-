@@ -2,7 +2,7 @@
    이름 같은 개인정보는 넣지 않는다. 그림에는 훈련·가상 값이라는 표시를 늘 함께 넣는다. */
 (function () {
   'use strict';
-  const $ = id => document.getElementById(id), Share = window.Share = {}, FONT = '"Noto Sans KR",sans-serif', W = 1080, H = 1350;
+  const $ = id => document.getElementById(id), Share = window.Share = {}, FONT = '"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif', W = 1080, H = 1350;
   const COLOR = { white: '#ffffff', blue: '#5ba0ff', red: '#ff5b4d' }, url = () => location.href.split('#')[0];
   /** 글을 너비에 맞춰 줄을 나누어 쓰고, 다음 줄의 높이를 돌려준다 */
   function lines(g, text, x, y, w, gap) { let line = ''; for (const word of text.split(' ')) { if (line && g.measureText(line + ' ' + word).width > w) { g.fillText(line, x, y); y += gap; line = word; } else line += (line ? ' ' : '') + word; } g.fillText(line, x, y); return y + gap; }
