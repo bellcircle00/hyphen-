@@ -1,0 +1,4 @@
+# 파이썬을 돌릴 때 생기는 파일은 저장소에 올리지 않는다
+.venv/
+__pycache__/
+.ipynb_checkpoints/

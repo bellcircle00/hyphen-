@@ -1,0 +1,62 @@
+# 신경망 학습 (`ml/`)
+
+"원자력과 AI" 화면에 쓰는 신경망을 여기서 학습한다. 웹페이지는 학습하지 않고, 여기서 내보낸 가중치를 `js/nn.js`로 계산만 한다. 그래서 **웹페이지를 여는 데는 파이썬이 필요 없다.** 모델을 다시 학습할 때만 쓴다.
+
+## 실행하는 두 가지 방법
+
+### 1. Colab (설치 없음)
+[Colab에서 열기](https://colab.research.google.com/github/bellcircle00/hyphen-/blob/main/ml/hyphen_ml.ipynb)를 누르고 칸을 위에서부터 차례로 실행한다. torch, numpy, matplotlib이 이미 들어 있다. 구글 로그인이 필요하다.
+
+### 2. 내 컴퓨터
+Python 3.10 이상이 필요하다. 저장소 폴더에서 차례로 실행한다.
+
+```bash
+python -m venv .venv
+```
+
+윈도우(PowerShell):
+
+```bash
+.venv\Scripts\Activate.ps1
+```
+
+맥, 리눅스:
+
+```bash
+source .venv/bin/activate
+```
+
+그다음은 같다.
+
+```bash
+pip install -r ml/requirements.txt
+```
+
+```bash
+python ml/make_reference.py
+```
+
+리눅스에서는 torch가 그래픽카드용 파일까지 함께 받아 몇 GB가 된다. 이 폴더의 모델은 작아서 그래픽카드가 필요 없다.
+
+## 파일
+| 파일 | 하는 일 |
+|---|---|
+| `common.py` | 씨앗 고정, 손잡이 수 세기, 가중치를 JSON으로 내보내기 |
+| `make_reference.py` | 웹 계산기가 파이썬과 같은 답을 내는지 시험할 자료를 만든다 |
+| `hyphen_ml.ipynb` | 위 스크립트를 Colab에서 돌리는 노트북 |
+| `out/` | 시험용 기대 출력(`reference.json`). 웹 화면은 읽지 않는다 |
+
+## 가중치 JSON의 짜임
+| 이름 | 뜻 |
+|---|---|
+| `input` | 입력의 크기. `[6]`은 숫자 6개, `[1,16,16]`은 16×16 그림 한 장 |
+| `norm` | 입력 다듬기: (log₁₀ 또는 그대로 − `sub`) ÷ `div` |
+| `range` | 학습한 입력의 범위. 이 밖의 입력에는 답을 믿지 말라는 표시를 띄운다 |
+| `layers` | 층의 종류와 가중치 `w`, 편향 `b`(유효숫자 6자리) |
+| `meta` | 손잡이 수, 씨앗, 만든 날짜, torch 판, 실제로 잰 검증·시험 성능 |
+
+## 바꾼 뒤에는
+```bash
+node --test tests/*.test.js
+```
+`tests/nn.test.js`가 웹 계산기의 답을 층마다 파이썬의 답과 견준다(허용 오차 0.0001).
