@@ -69,7 +69,7 @@ GitHub Pages에 올릴 때는 이 폴더 내용을 그대로 저장소 맨 위�
 - 30초 설명 카드의 글: `data/intro.json`(카드마다 문장 3개, 한 문장 40자까지), 배우기 화면의 글과 숫자: `data/learn.json`, 선량 비교 항목: `data/doses.json`, 용어 풀이: `data/terms.json`
 - 설문 모으기: 구글 폼 2개를 만들어 `data/quiz.json`의 `survey.pre`·`survey.post`에 주소와 칸 번호를 적으면 '응답 보내기' 단추가 생긴다. 만드는 방법은 [docs/survey-setup.md](docs/survey-setup.md), 모은 답의 분석은 [analysis/](analysis/README.md)
 
-코드가 어떻게 이어지는지는 [docs/code-guide.md](docs/code-guide.md)에 한 장으로 정리했다. 계산식의 가정과 한계, 독립 시험 결과는 [docs/model-review.md](docs/model-review.md)에 있다.
+보고서에 쓸 화면 사진, 기능 정리, 피드백 기록은 [docs/report-materials](docs/report-materials/README.md)에 모았다. 코드가 어떻게 이어지는지는 [docs/code-guide.md](docs/code-guide.md)에 한 장으로 정리했다. 계산식의 가정과 한계, 독립 시험 결과는 [docs/model-review.md](docs/model-review.md)에 있다.
 
 ## 출처
 정부·지자체·외국 정부기관·국제기구의 원문 73개를 주 출처로 쓰고, 원자력과AI입문 강의자료는 수업에서 배운 내용으로 함께 적는다. 웹 자료는 원문을 직접 열어 대조했다. 기관, 제목, 연도, 주소, 확인일은 [data/sources.json](data/sources.json)과 화면의 [출처 모음](https://bellcircle00.github.io/hyphen-/#sources)에, 자료마다 값이 다른 까닭과 아직 확인하지 못한 것은 [docs/sources.md](docs/sources.md)에 있다.

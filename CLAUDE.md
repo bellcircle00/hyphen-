@@ -59,6 +59,7 @@
 | `js/app.js` | 데이터 읽기, 화면 전환(#이름), 시작 전 설문, 용어 풀이 창, 저장, 3D 파일을 늦게 불러오기 |
 | `docs/easy-words.md` | 쉬운 말로 바꾼 글의 전/후 표, 화면별 글자 수 |
 | `docs/screens/` | 고치기 전후의 휴대폰 화면 사진과 글자 수 비교(`README.md`) |
+| `docs/report-materials/` | 보고서 재료: 화면 사진, 기능 정리, 피드백 기록, 휴대폰 점검 목록. `sources.md`는 `data/sources.json`을 고친 뒤 `node docs/report-materials/make-sources.mjs`로 다시 만든다(손으로 고치지 않는다) |
 | `docs/code-guide.md` | 파일별 역할과 선량 계산 흐름 설명 한 장 |
 | `docs/model-review.md`, `docs/sources.md` | 계산 모델의 가정·한계·독립 시험·미검증 목록, 자료마다 값이 다른 까닭과 확인 필요 목록 |
 

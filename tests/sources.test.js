@@ -26,3 +26,6 @@ test("'확인 필요' 목록이 있고, 출처 모음 화면이 그대로 보여
   assert.ok(S.need.length >= 5); for (const [what, why] of S.need) assert.ok(what && why); const all = JSON.stringify(S.need); for (const w of ['바나나', '복부 CT', '비']) assert.ok(all.includes(w), w);
   const pages = read('js/pages.js'); assert.match(pages, /Pages\.sources = /); assert.match(pages, /S\.need\.map/); assert.match(read('js/app.js'), /PAGES = \[[^\]]*'sources'/); assert.match(read('index.html'), /href="#sources"/);
 });
+test('보고서용 출처 표(docs/report-materials/sources.md)가 목록과 같다', async () => {
+  const { sourcesText } = await import('../docs/report-materials/make-sources.mjs'); assert.equal(read('docs/report-materials/sources.md'), sourcesText(), 'node docs/report-materials/make-sources.mjs를 다시 돌린다');
+});
