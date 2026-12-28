@@ -1,10 +1,11 @@
 /* app.js — 시작점. JSON을 읽고, 주소의 #이름에 따라 화면을 바꾸고, 기록을 저장한다. */
 (function () {
   'use strict';
-  const $ = id => document.getElementById(id), KEY = 'hyphen-drill-v2', empty = () => ({ stages: {}, quiz: null, phone: null, pre: null, post: null, asked: false, intro: false });
+  const $ = id => document.getElementById(id), KEY = 'hyphen-drill-v2', empty = () => ({ stages: {}, quiz: null, phone: null, pre: null, post: null, asked: false, intro: false, code: Survey.code(), sent: { pre: false, post: false } });
   const App = window.App = { data: {}, state: empty(), $ };
   App.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   try { Object.assign(App.state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 저장소를 못 쓰면 기록 없이 진행 */ }
+  for (const k of ['pre', 'post']) App.state[k] = Survey.fix(App.state[k]);
   App.save = () => { try { localStorage.setItem(KEY, JSON.stringify(App.state)); } catch (e) { /* 무시 */ } };
   const KEEP = ['calm', 'big', 'two', 'view3', 'more']; // 기록을 지워도 남겨 두는 화면 설정
   App.reset = () => { const old = App.state; App.state = empty(); for (const k of KEEP) if (k in old) App.state[k] = old[k]; App.save(); }; // 다음 사람이 화면을 옮기면 시작 전 설문부터 다시 묻는다
@@ -53,13 +54,20 @@
   }
   App.go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
 
+  App.save(); Survey.listen(); // 처음 들어왔을 때 만든 익명 참여번호를 저장해 둔다
   /* ── 시작 전 설문: 어느 화면으로 들어왔든 가장 먼저 한 번 묻는다. 배운 뒤에 묻면 비교가 되지 않기 때문이다 ── */
   function first() {
     const d = App.data.quiz.survey, box = $('ask'), behind = [$('visor'), $('page')];
     const close = () => { App.state.asked = true; App.save(); box.hidden = true; box.innerHTML = ''; behind.forEach(e => e.inert = false); };
-    box.innerHTML = `<div class="glass" role="dialog" aria-modal="true" aria-labelledby="askT" tabindex="-1"><h2 id="askT">시작 전 설문 ${d.items.length}문항</h2><p class="sub">지금 드는 생각을 그대로 골라 주세요. 답은 이 기기에만 저장되고, 이름은 묻지 않아요. 마지막에 같은 문항으로 무엇이 달라졌는지 볼 수 있어요.</p>${Pages.likert(d, 'pre')}<div class="row"><button class="main" id="aOk">답하고 시작</button><button class="pill" id="aSkip">건너뛰기</button>${d.preUrl ? `<a class="pill" href="${App.esc(d.preUrl)}" target="_blank" rel="noopener">구글 폼으로 답하기</a>` : ''}</div><p class="sub" id="aErr" role="alert"></p></div>`;
+    const n = Survey.fields(d, 'pre').length - 1;
+    box.innerHTML = `<div class="glass" role="dialog" aria-modal="true" aria-labelledby="askT" tabindex="-1"><h2 id="askT">시작 전 설문</h2><p>${n}번만 고르면 끝나요. 마친 뒤에 같은 것을 다시 물어, 무엇이 달라졌는지 보여 드려요.</p>${Survey.notice(d, 'pre')}${Survey.form(d, 'pre')}<div class="row"><button class="main" id="aOk">답하고 시작</button><button class="pill" id="aSkip">건너뛰기</button></div><p class="sub" id="aErr" role="alert"></p></div>`;
     box.hidden = false; behind.forEach(e => e.inert = true); box.scrollTop = 0; box.firstChild.focus({ preventScroll: true });
-    $('aSkip').onclick = close; $('aOk').onclick = () => { const v = Pages.readLikert(d, 'pre'); if (!v) { $('aErr').textContent = '아직 고르지 않은 문항이 있어요.'; return; } App.state.pre = v; close(); };
+    $('aSkip').onclick = close; $('aOk').onclick = () => {
+      const v = Survey.read(d, 'pre'); if (!v) { $('aErr').textContent = '아직 고르지 않은 문항이 있어요.'; return; }
+      App.state.pre = v; App.state.asked = true; App.save(); const send = Survey.send(d, 'pre'); if (!send) return close();
+      // 폼이 이어져 있으면 보내기 화면을 한 번 더 보인다. 답은 이미 저장했으므로 새 창에 다녀와도 남아 있다
+      box.innerHTML = `<div class="glass" role="dialog" aria-modal="true" aria-labelledby="askT" tabindex="-1"><h2 id="askT">답해 주셔서 고마워요</h2>${send}<div class="row"><button class="pill" id="aGo">훈련 시작하기</button></div></div>`; box.scrollTop = 0; box.firstChild.focus({ preventScroll: true }); $('aGo').onclick = close;
+    };
   }
 
   async function start() {

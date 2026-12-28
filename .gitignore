@@ -3,3 +3,7 @@
 __pycache__/
 .ipynb_checkpoints/
 ml/maps/
+# 실제 설문 응답과 그 결과는 공개 저장소에 올리지 않는다. 가짜 데이터로 만든 본보기만 올린다
+analysis/data/
+analysis/out/*
+!analysis/out/가짜데이터_*
