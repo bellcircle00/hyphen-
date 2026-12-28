@@ -33,6 +33,7 @@
 | `js/dose.js`, `js/plume.js`, `js/path.js` | 역제곱·차폐·시간과 표시 단위, 가우시안 플룸과 CNN의 입력 지도(`ml/make_plume_maps.mjs`도 함께 쓴다), 경로 계산 |
 | `js/ai.js`, `data/aipage.json` | '원자력과 AI' 화면(#ai)과 '바람과 대피' 끝의 CNN, 그 글. 학습한 가중치는 `data/ai/`에 둔다 |
 | `js/nn.js` | 신경망 답 계산기(순전파). 가중치 JSON을 읽는다 |
+| `js/reactor.js` | '원자로 출력 맞추기' 체험의 수업용 흉내 원자로(AI가 아니라 식). 상수를 바꾸면 강의 14주차 18~20쪽의 48초, 66.6%, 81%가 다시 나오는지 확인한다 |
 | `ml/` | 신경망 학습(파이썬)과 가중치 내보내기, Colab 노트북. 설치와 실행은 `ml/README.md` |
 | `js/world.js` | 3D 건물·차량·히트맵, 내 캐릭터의 고글 |
 | `js/jump.js` | 점프의 높이와 시간(발 구르기 → 공중 → 딛기). 주인공과 다른 사람들이 함께 쓴다 |
@@ -49,4 +50,4 @@
 
 ## 확인
 - 실행: `python -m http.server` 후 http://localhost:8000 (파일을 더블클릭하면 JSON을 읽지 못한다)
-- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다. `js/plume.js`의 식을 바꾸면 `python ml/plume_cnn.py`도 다시 돌린다)
+- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `reactor.test.js`는 원자로 출력 맞추기 체험, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다. `js/plume.js`의 식을 바꾸면 `python ml/plume_cnn.py`도 다시 돌린다)

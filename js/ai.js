@@ -2,7 +2,7 @@
    계산하는 함수(AI.…)는 화면 없이도 돌아서 tests/ai.test.js가 그대로 불러 시험한다. */
 (function (root) {
   'use strict';
-  const NN = root.NN || require('./nn.js'), AI = root.AI = {};
+  const NN = root.NN || require('./nn.js'), RX = root.Reactor || require('./reactor.js'), AI = root.AI = {};
   const $ = id => document.getElementById(id), SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   /** 글을 화면에 넣기 전에 다듬는다: 2-out-of-4는 줄 끝에서 끊기지 않게 묶고, 10⁶ 같은 거듭제곱은 글꼴에 상관없이 같은 크기로 보이게 한다 */
   const esc = s => App.esc(s).replace(/2-out-of-4/g, '<span class="nw">2-out-of-4</span>').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => `<sup>${[...m].map(c => SUP.indexOf(c)).join('')}</sup>`);
@@ -262,10 +262,103 @@
   };
 
   /* ── 화면: 절을 차례로 쌓는다 ── */
+  /* ── ⑤ 원자로 출력 맞추기 체험(AI가 아니라 js/reactor.js의 식) ── */
+  /** 지금 상황에 맞는 설명의 이름(aipage.json의 reactor.notes). s 원자로, slope 최근 1초 동안 출력이 변한 양(%), heat 되먹임, held 목표 안에서 지킨 시간(초), hold 목표 시간 */
+  AI.driveNote = (s, slope, heat, held, hold) => {
+    if (s.trip) return 'trip';
+    if (hold && held >= hold) return heat ? 'goal' : 'goalOff';
+    if (!s.t) return 'ready';
+    if (s.v) return s.v > 0 ? 'pull' : 'push';
+    if (Math.abs(slope) > .03) return slope > 0 ? 'rise' : 'fall';
+    return heat && s.x > .5 ? 'braked' : 'steady';
+  };
+  /** 강의와 견줄 값. 화면을 열 때마다 모형을 돌려서 낸다 */
+  AI.driveTable = () => {
+    const pull = t => t < 10 ? 1 : 0, K = RX.K, gauge = t => (80 - 30 * Math.exp(-t / K.lag)).toFixed(1); // 50 → 80%로 뛴 뒤의 계기
+    return { trip: RX.play(pull, false, 200).t.toFixed(1), settle: RX.play(pull, true, 60).P.toFixed(1), lag: RX.play(() => 5, true, 60).M.toFixed(1), step: [3, 6, 9].map(gauge).join(', '), lambda: K.lambda, rod: +(K.rod * 1e5).toFixed(3) };
+  };
+
+  const drive = {
+    html(d) {
+      return `<section id="aiReactor"><h2>${esc(d.title)}</h2><p>${esc(d.lead)}</p><p class="must">${esc(d.must)}</p><p class="terms">${d.terms.map(k => App.term(k)).join('')}</p>
+        <div class="seg pick" id="rScene" role="group" aria-label="장면 고르기">${d.scenes.map((s, i) => `<button type="button" data-i="${i}">${esc(s.name)}</button>`).join('')}</div>
+        <p class="scene" id="rText"></p>
+        <div class="lab"><div><p class="keys"><span class="real">진짜 출력</span><span class="gauge">계기</span><span class="move">제어봉을 움직인 동안</span></p><canvas id="cvR" role="img" aria-label="진짜 출력과 계기의 바늘, 시간에 따른 변화 그래프. 값은 아래 숫자와 설명에 있다"></canvas>
+            <dl class="vals"><div><dt>진짜 출력</dt><dd id="rP"></dd></div><div><dt>계기</dt><dd id="rM"></dd></div><div><dt>뺀 제어봉</dt><dd id="rX"></dd></div></dl><p id="rSay" role="status"></p></div>
+          <div class="ctl"><label><span>제어봉 속도 <output id="rV"></output></span><input type="range" id="rR" min="-5" max="5" step="0.5" value="0"><small><i>넣기</i><i>멈춤</i><i>빼기</i></small></label>
+            <div class="row"><button type="button" class="main" id="rStop">제어봉 멈추기</button><button type="button" class="pill" id="rNew">처음부터</button></div>
+            <label class="tick"><input type="checkbox" id="rHeat" checked><span>${esc(d.heat.name)}<small>${esc(d.heat.text)}</small></span></label>
+          </div></div>
+        <div class="three">${d.why.map(([h, t]) => `<div><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div>
+        <h3 class="sm">${esc(d.table.title)}</h3><div class="wide"><table class="tbl"><thead><tr>${d.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody id="rTbl"></tbody></table></div>
+        <details class="fold"><summary>${esc(d.how.q)}</summary><p id="rHow"></p></details><p class="end">${esc(d.end)}</p>${src(d.source)}</section>`;
+    },
+    run(d) {
+      const { fit, txt } = Learn, G = d.goal, cv = $('cvR'), still = matchMedia('(prefers-reduced-motion:reduce)'), one = v => minus(v.toFixed(1)) + '%';
+      let s, track, ghost, scene, speed, held, done, timer = 0, last, over, note;
+      const ask = v => v ? `초당 ${Math.abs(v)}% ${v > 0 ? '빼기' : '넣기'}` : '멈춤';
+      const draw = fit(cv, innerWidth < 480 ? .96 : .64, (g, W, H) => {
+        const blue = '#5ba0ff', real = '#e4eaec', axis = '#cfd9dd', r = Math.min(W * .27, H * .3), cx = W / 2, cy = r + 26, Q = v => Math.PI * (1 + Math.min(120, v) / 120); // 바늘: 왼쪽 끝이 0%, 오른쪽 끝이 120%
+        g.clearRect(0, 0, W, H); g.lineCap = 'butt';
+        const arc = (a, b, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(cx, cy, r - w / 2, Q(a), Q(b)); g.stroke(); };
+        arc(0, 120, 'rgba(200,220,228,.2)', 10); arc(110, 120, '#ff5b4d', 10); if (!scene) arc(G.at - G.near, G.at + G.near, '#3be477', 10);
+        for (let v = 0; v <= 120; v += 20) txt(g, v, cx + (r + 14) * Math.cos(Q(v)), cy + (r + 14) * Math.sin(Q(v)), 12, axis, 'center', 500);
+        const hand = (v, c, w, len) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + len * Math.cos(Q(v)), cy + len * Math.sin(Q(v))); g.stroke(); };
+        hand(s.P, real, 2.5, r - 3); hand(s.M, blue, 5.5, r - 17); g.fillStyle = '#0f1417'; g.strokeStyle = blue; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill(); g.stroke();
+        // 시간 그래프
+        const L = 46, R = 14, T = cy + 42, B = 26, span = d.scenes[scene].span, t0 = Math.max(0, s.t - span), X = t => L + (t - t0) / span * (W - L - R), Y = v => T + (H - B - T) * (1 - v / 120);
+        g.fillStyle = 'rgba(91,160,255,.17)'; for (let i = 1, a = 0; i <= track.length; i++) { const on = i < track.length && track[i].v; if (on && !a) a = i; if (!on && a) { const x = Math.max(L, X(track[a - 1].t)), e = X(track[i - 1].t); if (e > x) g.fillRect(x, T, e - x, H - B - T); a = 0; } }
+        for (const v of [0, 40, 80, 120]) { g.strokeStyle = v ? 'rgba(200,220,228,.16)' : 'rgba(200,220,228,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); txt(g, v + '%', L - 7, Y(v), 12, axis, 'right', 500); }
+        const step = span < 20 ? 2 : W < 420 ? 20 : 10; for (let t = Math.ceil(t0 / step) * step; t <= t0 + span + .01; t += step) txt(g, t + '초', Math.min(X(t), W - R - 9), H - B + 14, 12, axis, 'center', 500);
+        g.strokeStyle = '#ff5b4d'; g.lineWidth = 1.5; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(L, Y(RX.K.trip)); g.lineTo(W - R, Y(RX.K.trip)); g.stroke(); g.setLineDash([]); txt(g, '트립 110%', L + 6, Y(RX.K.trip) - 10, 12, '#ff9b91', 'left', 700);
+        if (!scene) { g.fillStyle = 'rgba(59,228,119,.24)'; g.fillRect(L, Y(G.at + G.near), W - L - R, Y(G.at - G.near) - Y(G.at + G.near)); }
+        const line = (list, k, c, w, dash) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.setLineDash(dash || []); g.beginPath(); list.filter(p => p.t >= t0).forEach((p, i) => i ? g.lineTo(X(p.t), Y(p[k])) : g.moveTo(X(p.t), Y(p[k]))); g.stroke(); g.setLineDash([]); };
+        if (ghost) { line(ghost, 'P', 'rgba(200,220,228,.55)', 1.5, [2, 5]); const e = ghost.find(p => p.t >= 30), up = !$('rHeat').checked; txt(g, up ? d.ghost.off : d.ghost.on, X(30) - (up ? 0 : 8), Y(e.P) + (up ? 15 : -6), 12, axis, up ? 'left' : 'right', 500); }
+        line(track, 'P', real, 2.5); line(track, 'M', blue, 2.5, [7, 5]);
+        for (const [v, c] of [[s.P, real], [s.M, blue]]) { g.fillStyle = c; g.strokeStyle = '#0f1417'; g.lineWidth = 2; g.beginPath(); g.arc(X(s.t), Y(v), 5, 0, 7); g.fill(); g.stroke(); }
+      });
+      const show = () => {
+        $('rP').textContent = one(s.P); $('rM').textContent = one(s.M); $('rX').textContent = one(s.x) + (Math.abs(s.x) >= RX.K.reach ? ' 끝' : '');
+        const back = track[Math.max(0, track.length - 11)], n = AI.driveNote(s, s.P - back.P, $('rHeat').checked, held, scene ? 0 : G.hold);
+        const t = fill(d.notes[n], { m: s.M.toFixed(1), t: s.t.toFixed(1) }); if (n !== note) { note = n; $('rSay').textContent = t; } // 상황이 바뀔 때만 고쳐 적어, 화면 낭독기가 숫자를 끝없이 읽지 않게 한다
+        draw();
+      };
+      const lever = v => { speed = v; $('rR').value = v; $('rV').textContent = ask(v); $('rR').setAttribute('aria-valuetext', ask(v)); };
+      /** 모형을 초만큼 진행한다. 0.1초마다 그래프에 쓸 점을 남긴다 */
+      const go = sec => {
+        const S = d.scenes[scene], heat = $('rHeat').checked;
+        for (over += sec; over >= RX.DT && !done; over -= RX.DT) {
+          if (scene) { const v = s.t < S.until ? S.pull : 0; if (v !== speed) lever(v); }
+          RX.step(s, speed, heat); if (s.trip || Math.round(s.t * 100) % 10 === 0) { track.push({ t: s.t, P: s.P, M: s.M, v: s.v }); if (track.length > 700) track.shift(); }
+          held = !scene && Math.abs(s.P - G.at) <= G.near && Math.abs(s.M - G.at) <= G.near ? held + RX.DT : 0;
+          done = s.trip || held >= G.hold || (scene && s.t >= S.end);
+        }
+        if (done) lever(0); show(); // 끝나면 막대를 가운데로 돌려, 다시 잡아 시작할 수 있게 한다
+      };
+      const loop = now => {
+        timer = 0; if (!cv.isConnected || done) return; // 다른 화면으로 옮겼거나 끝났다
+        const b = cv.getBoundingClientRect(), seen = b.bottom > 0 && b.top < innerHeight; // 그래프가 화면 밖에 있으면 시간을 멈춘다
+        if (seen) go(Math.min(.1, Math.max(0, now - last) / 1000) * d.scenes[scene].fast); last = now; if (!done) timer = requestAnimationFrame(loop);
+      };
+      const play = () => { if (!timer && !done) { last = performance.now(); timer = requestAnimationFrame(loop); } };
+      const start = i => {
+        cancelAnimationFrame(timer); timer = 0; scene = i; s = RX.start(); track = [{ t: 0, P: s.P, M: s.M, v: 0 }]; ghost = null; held = over = 0; done = false; note = ''; lever(0);
+        const S = d.scenes[i], heat = $('rHeat').checked; $('rText').textContent = S.text; [...$('rScene').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('rStop').disabled = i > 0; // 장면은 정해진 조작을 끝까지 보여 준다
+        if (S.compare) { ghost = [{ t: 0, P: s.P }]; RX.play(t => t < S.until ? S.pull : 0, !heat, S.end, q => { if (Math.round(q.t * 100) % 50 === 0) ghost.push({ t: q.t, P: q.P }); }); }
+        show(); if (!i) return; if (still.matches || App.state.calm) go(S.end + 1); else play(); // 움직임을 줄이는 설정이면 결과를 바로 보여 준다
+      };
+      $('rScene').onclick = e => { const b = e.target.closest('button'); if (b) start(+b.dataset.i); };
+      const take = v => { if (scene || done) start(0); lever(v); play(); }; // 장면을 보다가 막대를 잡으면 직접 맞추기를 처음부터 시작한다
+      $('rR').oninput = e => take(+e.target.value); $('rStop').onclick = () => { if (!done) lever(0); }; $('rNew').onclick = () => start(scene); $('rHeat').onchange = () => start(scene);
+      const v = AI.driveTable(); $('rTbl').innerHTML = d.table.rows.map(r => `<tr>${r.map(c => `<td>${fill(esc(c), v)}</td>`).join('')}</tr>`).join(''); $('rHow').textContent = fill(d.how.a, v);
+      start(0);
+    }
+  };
+
   if (root.Pages) root.Pages.ai = () => {
     const d = App.data.aipage;
-    $('body').innerHTML = `<section><h1>${esc(d.title)}</h1><p>${esc(d.lead)}</p><p class="must">${esc(d.must)}</p><p class="who">${esc(d.who)}</p>${src(d.leadSource)}</section>${trip.html(d.trip)}${decay.html(d.decay)}${diag.html(d.diag)}`;
-    trip.run(d.trip); decay.run(d.decay); diag.run(d.diag);
+    $('body').innerHTML = `<section><h1>${esc(d.title)}</h1><p>${esc(d.lead)}</p><p class="must">${esc(d.must)}</p><p class="who">${esc(d.who)}</p>${src(d.leadSource)}</section>${trip.html(d.trip)}${decay.html(d.decay)}${diag.html(d.diag)}${drive.html(d.reactor)}`;
+    trip.run(d.trip); decay.run(d.decay); diag.run(d.diag); drive.run(d.reactor);
   };
 
   if (typeof module !== 'undefined') module.exports = AI;
