@@ -18,7 +18,7 @@ test('기본 화면의 문장은 50자까지다', () => {
   let n = 0; for (const f of FILES) for (const [at, q] of shown(f)) { n++; if (!GIVEN.includes(q)) assert.ok([...q].length <= 50, `${at}: ${[...q].length}자 ${q}`); } console.log('기본 화면의 글', n + '문장'); assert.ok(n > 500);
 });
 test("기본 화면의 문장은 '~요'로 끝난다", () => {
-  for (const f of [...FILES, 'sources']) for (const [at, q] of shown(f)) assert.doesNotMatch(q, /[가-힣]다\.?$/, at);
+  for (const f of [...FILES, 'sources']) for (const [at, q] of shown(f)) if (!/myth\.list\.\d+\.wrong$/.test(at)) /* 오해는 사실과 헷갈리지 않게 따온 말로 적는다 */ assert.doesNotMatch(q, /[가-힣]다\.?$/, at);
   for (const f of ['pages', 'learn', 'ai', 'game', 'hud', 'cards', 'share', 'app']) { const code = read(`js/${f}.js`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;}])\/\/ .*$/gm, '$1'); assert.doesNotMatch(code, /[가-힣]다\.[ <'`"\\]/, f); }
 });
 test('식과 그리스 문자는 접어 둔 곳에만 있다', () => {
@@ -41,4 +41,9 @@ test('낱말 풀이: 화면에 나오는 전문용어마다 풀이가 있다', (
   const T = data('terms'), all = Object.entries(T).filter(([k]) => k[0] !== '_').map(([, t]) => t.name).join(' ');
   for (const w of ['선량률', '선량', '시버트', '베크렐', '그레이', '피폭', '오염', '외부피폭', '내부피폭', '차폐', '반가층', 'ALARA', 'LNT', '확률적 영향', '결정론적 영향', '자연방사선', '옥내대피', '오염검사', '제염', '대기안정도', '플룸', '격납건물', '증기발생기', '핵분열', '제어봉', '붕괴열', '신경망', '트립', '보호계통', '퍼셉트론', '가중치', '편향', '외삽', 'LOCA', 'SGTR', '소프트맥스', '합성곱', '풀링', '지발중성자', '온도 계수']) assert.ok(all.includes(w), w);
   for (const f of ['learn', 'pages', 'ai']) for (const m of read(`js/${f}.js`).matchAll(/terms\(\[([^\]]+)\]/g)) for (const k of m[1].match(/\w+/g)) assert.ok(T[k], k); for (const P of Object.values(data('aipage'))) for (const k of (P && P.terms) || []) assert.ok(T[k], k);
+});
+test('오해 vs 사실: 오해 한 줄 → 사실 두 줄 → 기관 자료 출처. 약품은 공식 문구 한 줄뿐이다', () => {
+  const m = data('learn').myth.list, S = data('sources').list, js = read('js/learn.js'); assert.ok(m.length >= 4 && m.length <= 6); assert.match(data('learn').myth.lead, new RegExp({ 4: '네', 5: '다섯', 6: '여섯' }[m.length] + ' 가지'));
+  for (const x of m) { assert.ok([...x.wrong].length <= 40, x.wrong); assert.equal((x.right || []).length, x.quote ? 0 : 2, x.id); assert.ok(x.source.length); for (const r of x.source) assert.ok(S.find(s => s.id === r).url, `${x.id}: ${r}`); assert.doesNotMatch(JSON.stringify(x), /안전하|위험하|안심/); }
+  const med = m.filter(x => /약품/.test(JSON.stringify(x))); assert.equal(med.length, 1); assert.ok(med[0].quote); assert.match(js, /x\.quote \? \[App\.data\.actions\.notice\.medicine\] : x\.right/); assert.match(js, /class="wrong"[\s\S]*class="right"[\s\S]*src\(x\.source\)/);
 });

@@ -62,7 +62,7 @@
   /* ── 화면 뼈대 ── */
   Learn.page = sub => {
     const T = D().tabs, i = Math.max(0, T.findIndex(t => t[0] === sub)), id = T[i][0], next = T[i + 1];
-    $('body').innerHTML = `<section class="top"><h1>방사선 바로 알기</h1><p class="again"><button type="button" class="pill" data-intro>${icon('badge')}${esc(App.data.intro.button)}</button></p><nav class="tabs" aria-label="방사선 바로 알기의 갈래">${T.map(([k, name], n) => `<a href="#learn-${k}"${n === i ? ' class="on" aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav></section>${TAB[id].html()}
+    $('body').innerHTML = `<section class="top"><h1>방사선 바로 알기</h1><p class="again"><button type="button" class="pill" data-intro>${icon('badge')}${esc(App.data.intro.button)}</button><a class="pill" href="#learn-myth">오해 vs 사실 ${D().myth.list.length}가지</a></p><nav class="tabs" aria-label="방사선 바로 알기의 갈래">${T.map(([k, name], n) => `<a href="#learn-${k}"${n === i ? ' class="on" aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav></section>${TAB[id].html()}
       <section><div class="row" style="margin-top:0">${next ? `<a class="main" href="#learn-${next[0]}">다음: ${esc(next[1])}</a>` : '<a class="main" href="#wind">다음: 바람과 대피</a>'}</div></section>`;
     if (TAB[id].run) TAB[id].run();
   };
@@ -222,6 +222,9 @@
   };
 
   /* ── ⑦ 자주 묻는 질문 ── */
+  /* ── ⑦ 오해와 사실: 오해 한 줄 → 사실 두 줄 → 출처. 약품 카드의 사실은 공식 문구 그대로 보여 준다 ── */
+  TAB.myth = { html: () => { const m = D().myth, fact = x => x.quote ? [App.data.actions.notice.medicine] : x.right; return `<section><h2>오해 vs 사실</h2><p>${esc(m.lead)}</p><ol class="myths">${m.list.map(x => `<li id="m-${x.id}"><div class="wrong"><b>오해</b><p>“${esc(x.wrong)}”</p></div><div class="right"><b>사실</b>${fact(x).map(t => `<p>${esc(t)}</p>`).join('')}</div>${src(x.source)}</li>`).join('')}</ol></section>`; } };
+
   TAB.ask = { html: () => { const words = Object.keys(App.data.terms).filter(k => k[0] !== '_'); return `<section><h2>자주 묻는 질문</h2><p>${esc(D().faqNote)}</p><div class="faq">${D().faq.map(f => `<details class="fold"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p>${f.deep ? deep(f.deep) : ''}${src(f.source)}</details>`).join('')}</div></section>
     <section><h2>낱말 풀이</h2><p>궁금한 낱말을 누르면 쉬운 설명이 나와요.</p>${terms(words.filter(k => !App.data.terms[k].ai))}${App.deep(`<p>'더 알아보기: 원자력과 AI' 화면에 나오는 낱말이에요.</p>${terms(words.filter(k => App.data.terms[k].ai))}`)}</section>`; } };
 })();

@@ -65,7 +65,7 @@ test('단위: µSv·mSv·비율 표시가 손으로 바꾼 값과 같다', () =>
   assert.equal(Dose.xray(50), '흉부 X선 1회의 약 1/2'); assert.equal(Dose.state(.15, .15), '평상시와 비슷'); assert.equal(Dose.state(15, .15), '평상시의 약 100배'); near(Dose.risk(100000, doses.risk.perSv), .55, 1e-9); // 100 mSv × 5.5%/Sv = 0.55%
 });
 test('배우기: 갈래의 수, 자연방사선의 합, 옥내대피의 순서', () => {
-  assert.equal(learn.tabs.length, 7); near(learn.nature.list.reduce((t, r) => t + (r.mSv ?? r[1]), 0), 2.4, .03, '자연방사선 합'); const f = learn.shelter.list.map(r => r[1]); assert.deepEqual(f, [...f].sort((a, b) => b - a)); assert.ok(learn.shelter.air.high < 1);
+  assert.equal(learn.tabs.length, 8); near(learn.nature.list.reduce((t, r) => t + (r.mSv ?? r[1]), 0), 2.4, .03, '자연방사선 합'); const f = learn.shelter.list.map(r => r[1]); assert.deepEqual(f, [...f].sort((a, b) => b - a)); assert.ok(learn.shelter.air.high < 1);
 });
 test('실제 콘크리트: 반가층을 감쇠계수로 다시 계산해도 게임의 가상 벽보다 얇다', () => {
   // 0.5배가 될 때까지 0.01 cm씩 늘려 가며 찾는다(화면은 ln2 공식으로 계산한다)

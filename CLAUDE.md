@@ -34,7 +34,7 @@
 | `models/` | 사람 겉모양·뼈대·동작(`people.json`)과 그림. 점프 동작은 CMU Motion Capture Database, 나머지는 Microsoft Rocketbox, MIT |
 | `data/actions.json`, `data/doses.json`, `data/terms.json`, `data/quiz.json` | 행동요령과 안내 받는 곳·반드시 보이는 안내문(`program`, `windNote`), 선량 비교, 용어 풀이, 퀴즈·설문 |
 | `data/sources.json` | 출처 목록(`id`, 기관, 자료 이름, 연도, 주소, 확인한 날짜, 메모)과 '확인 필요'(`need`). `#sources` 화면이 그대로 보여 준다 |
-| `data/learn.json` | 배우기 화면의 글과 숫자 |
+| `data/learn.json` | 배우기 화면의 글과 숫자, 오해 vs 사실 카드(`myth`: 오해 한 줄 → 사실 두 줄 → 기관 출처) |
 | `data/intro.json`, `js/intro.js` | '선량이 뭐예요? 30초 설명' 카드 3장의 글, 그림과 넘기기. 카드마다 문장 3개, 한 문장 40자까지 |
 | `js/dose.js`, `js/plume.js`, `js/path.js` | 역제곱·차폐·시간과 표시 단위, 가우시안 플룸과 CNN의 입력 지도(`ml/make_plume_maps.mjs`도 함께 쓴다), 경로 계산 |
 | `js/ai.js`, `data/aipage.json` | '더 알아보기: 원자력과 AI' 화면(#ai)과 그 글. 절마다 결론 한 줄(`first`) → 쉬운 설명과 조작 → 접어 둔 수업 내용(`deep`) 순서. 학습한 가중치는 `data/ai/`에 둔다 |
@@ -49,7 +49,7 @@
 | `js/notice.js` | 훈련 중 안내 글(방송, 알림, 외침)의 차례. 겹치면 하나씩, 최소 시간, 눌러서 다음, 지나간 글 기록 |
 | `js/hud.js` | 휴대폰 훈련 화면의 위쪽 한 줄과 안내 상자, '자세히'·메뉴·알림 기록 창. 상자의 글은 `data/scenario.json`의 `guide` |
 | `js/cards.js` | 가족의 전화 카드 |
-| `js/learn.js` | 방사선 바로 알기의 일곱 갈래, 선량률 그래프(`Learn.area`), 사람 그림 |
+| `js/learn.js` | 방사선 바로 알기의 여덟 갈래, 선량률 그래프(`Learn.area`), 사람 그림 |
 | `js/share.js` | 결과 카드 그림, 보내기·저장 |
 | `js/pages.js` | 출처 모음(#sources), 바람과 대피, 전화 연습, 퀴즈(8문제. `part`가 있는 5문제는 #ai의 확인 문제), 내 기록(설문 비교, 응답 모으기, CSV) |
 | `js/app.js` | 데이터 읽기, 화면 전환(#이름), 시작 전 설문, 용어 풀이 창, 저장, 3D 파일을 늦게 불러오기 |
