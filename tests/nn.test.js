@@ -54,3 +54,9 @@ test('잘못된 가중치나 입력이면 엉뚱한 답을 내지 않고 멈춘�
   const net = NN.load({ input: [1], norm: { log10: true, sub: [2], div: [2] }, layers: [dense(1, 1)] });
   assert.throws(() => NN.run(net, [0]), /0보다 커야/); assert.throws(() => NN.run(net, [1, 2]), /입력이 1개/); for (const x of [NaN, null, '3', undefined]) assert.throws(() => NN.run(net, [x]), /숫자가 아닌/);
 });
+
+test('학습 범위 감시기: 벗어난 입력의 번호를 알려 준다', () => {
+  const net = NN.load({ input: [3], range: { min: [0, -1, 10], max: [1, 1, 20] }, layers: [] });
+  assert.deepEqual(NN.outside(net, [0, 1, 20]), []); assert.deepEqual(NN.outside(net, [-.01, 0, 15]), [0]); assert.deepEqual(NN.outside(net, [.5, 1.01, 9]), [1, 2]); assert.deepEqual(NN.outside(net, [NaN, 0, 15]), [0]);
+  assert.throws(() => NN.outside(net, [1]), /입력이 3개/); assert.throws(() => NN.outside(NN.load({ input: [1], layers: [] }), [1]), /학습 범위/); assert.throws(() => NN.load({ input: [2], range: { min: [0], max: [1, 1] }, layers: [] }), /range\.min/);
+});

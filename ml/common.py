@@ -3,6 +3,7 @@
 - fix_seed: 난수의 씨앗을 고정해, 다시 돌려도 같은 결과가 나오게 한다
 - count_params: 손잡이(가중치와 편향)의 수를 센다
 - export_model: 배운 가중치를 웹의 js/nn.js가 읽는 JSON으로 내보낸다
+- label: 그림의 글을 한글(글꼴이 없으면 영어)로 적는다
 """
 import datetime
 import json
@@ -95,6 +96,18 @@ def export_model(model, name, input_shape, folder=WEB, **info):
     path = folder / f"{name}.json"
     save_json(path, model_dict(model, name, input_shape, **info))
     return path
+
+
+def label(korean, english):
+    """그림에 쓸 글. 한글 글꼴이 없는 곳(Colab 등)에서는 네모로 깨지므로 영어로 적는다."""
+    from matplotlib import font_manager, rcParams
+    have = {f.name for f in font_manager.fontManager.ttflist}
+    for name in ("Malgun Gothic", "AppleGothic", "NanumGothic", "Noto Sans KR", "Noto Sans CJK KR", "Noto Sans CJK JP"):
+        if name in have:
+            rcParams["font.family"] = name
+            rcParams["axes.unicode_minus"] = False
+            return korean
+    return english
 
 
 def save_json(path, data):

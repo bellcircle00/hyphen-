@@ -49,4 +49,4 @@
 
 ## 확인
 - 실행: `python -m http.server` 후 http://localhost:8000 (파일을 더블클릭하면 JSON을 읽지 못한다)
-- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`를 먼저 돌린다)
+- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다)

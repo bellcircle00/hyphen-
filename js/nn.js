@@ -8,6 +8,7 @@
  *   NN.run(net, [100]);          // 답(숫자 배열)
  *   NN.trace(net, [100]);        // 층마다의 출력까지. CNN의 특징 지도를 그릴 때 쓴다
  *   NN.count(net);               // 손잡이(가중치와 편향) 수와 계산식
+ *   NN.outside(net, [100]);      // 학습 범위를 벗어난 입력의 번호. 비어 있으면 모두 범위 안이다
  *
  * 값 묶음은 { shape, data } 꼴이다. shape는 [개수] 또는 [장수, 세로, 가로]이고,
  * data는 첫 장의 첫 줄부터 차례로 편 숫자 한 줄이다(PyTorch와 같은 순서).
@@ -97,6 +98,7 @@
     if (!json || !Array.isArray(json.input) || !Array.isArray(json.layers)) stop('input과 layers가 있는 JSON이 아니다');
     const net = { name: json.name, input: json.input, norm: json.norm || null, range: json.range || null, meta: json.meta || {}, layers: [] };
     if (net.norm) for (const key of ['sub', 'div']) if (![1, size(net.input)].includes(net.norm[key].length)) stop(`norm.${key}의 개수가 입력 수와 다르다`);
+    if (net.range) for (const key of ['min', 'max']) if (net.range[key].length !== size(net.input)) stop(`range.${key}의 개수가 입력 수와 다르다`);
     let shape = json.input;
     json.layers.forEach((L, i) => {
       const kind = LAYER[L.type]; if (!kind) stop(`${i + 1}번째 층 '${L.type}'은 모르는 종류다`);
@@ -144,7 +146,14 @@
     return { total: parts.reduce((a, p) => a + p.n, 0), parts };
   }
 
-  const api = { softmax, load, normalize, run, trace, count };
+  /** 학습 범위 감시기: 배운 범위(range)를 벗어난 입력이 몇 번째인지 알려 준다. 신경망은 스스로 모른다고 하지 않으므로 따로 살핀다(강의자료 9주차 129쪽) */
+  function outside(net, x) {
+    if (!net.range) stop('학습 범위(range)가 적혀 있지 않은 모델이다');
+    if (x.length !== size(net.input)) stop(`입력이 ${size(net.input)}개여야 하는데 ${x.length}개다`);
+    return Array.from(x, (v, i) => v >= net.range.min[i] && v <= net.range.max[i] ? -1 : i).filter(i => i >= 0); // 숫자가 아닌 값도 범위 밖으로 본다
+  }
+
+  const api = { softmax, load, normalize, run, trace, count, outside };
   root.NN = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
