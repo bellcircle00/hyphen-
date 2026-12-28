@@ -181,3 +181,17 @@ test('CNN의 글: 손잡이 계산, 이동 실험의 설명이 잰 값과 맞고
   assert.equal(W.end, 'AI가 바람 방향을 짐작해도, 대피 방향과 시점은 지자체 방재요원의 안내를 따른다.'); for (const q of new Set(all.match(/\{[a-z0-9]+\}/g))) assert.ok(new RegExp(`\\b${q.slice(1, -1)}\\b ?[:,}]`).test(js), q); assert.doesNotMatch(all, /안전하다|위험하다/);
   for (const t of W.terms) assert.ok(terms[t].source || terms[t].text, t); for (const t of ['conv', 'pool']) assert.match(terms[t].source, /13주차/); assert.match(js, /AI\.wind[\s\S]*guard\('wG'\)/); assert.match(file('js/pages.js'), /AI\.wind\.html[\s\S]*AI\.wind\.run/);
 });
+test('퀴즈의 원자력과 AI 문제: 답과 해설의 숫자를 다시 계산해도 맞고, 강의 쪽수가 있다', () => {
+  const Q = require('../data/quiz.json').quiz.filter(q => q.part), find = w => { const q = Q.find(x => x.q.includes(w)); assert.ok(q, w); return q; }, right = q => q.options[q.answer];
+  for (const q of Q) { assert.match(q.why, /강의자료 \d+주차 \d+/, q.q); assert.equal(q.options.length, 3); }
+  const vote = AI.trip(T, ['trip', 'trip', 'ok', 'ok']), one = AI.trip(T, ['trip', 'ok', 'ok', 'ok']); assert.ok(vote.stop && !one.stop);
+  assert.equal(right(find('트립 신호')), `합이 ${vote.sum}이므로 정지한다`); assert.ok(find('트립 신호').no[0].includes(String(one.sum).replace('-', '−')));
+  const sm = find('SGTR의 확률'), [a, b] = [...sm.q.matchAll(/(\d+)%/g)].map(m => +m[1]); assert.equal(right(sm), 100 - a - b + '%'); const p = look([-1, -.8, .8, .8, 0, 0]).p; assert.ok(Math.abs(p[0] + p[1] + p[2] - 1) < 1e-12);
+  const far = at(1e6); assert.ok(find('11.6일').q.includes(AI.when(1e6)) && find('11.6일').q.includes(AI.when(1e4))); assert.ok(far.out && Math.abs(far.err) > 20 && !at(1e4).out); assert.match(right(find('11.6일')), /크게 틀릴 수 있는/);
+  const first = NN.count(wnet).parts[0].n, c = find('돋보기 8장'); assert.equal(first, 80); assert.equal(right(c), `그대로 ${first}개다`); assert.ok(c.why.includes('8 × (9 + 1) = 80'));
+  const move = wj.meta.shift; assert.ok(/위치 이동 실험에서는 CNN이 더 많이 틀렸다/.test(c.real) && move.cnn[3] < move.flat[3]);
+  assert.match(right(find('증상 기반')), /안전 기능 6가지/); assert.match(right(find('증상 기반')), /무너지는 기능부터/); assert.equal(G.safety.list.length, 6);
+});
+test('용어 풀이: 7단계까지의 새 낱말이 모두 있고 강의 쪽수가 적혀 있다', () => {
+  for (const [k, name] of [['perceptron', '퍼셉트론'], ['softmax', '소프트맥스'], ['loca', 'LOCA'], ['sgtr', 'SGTR'], ['extrapolation', '외삽'], ['conv', '합성곱'], ['pool', '풀링'], ['decayheat', '붕괴열'], ['delayed', '지발중성자'], ['tempco', '음의 온도 계수']]) { assert.ok(terms[k].name.includes(name), k); assert.match(terms[k].source, /강의자료 \d+주차/, k); }
+});
