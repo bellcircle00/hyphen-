@@ -64,7 +64,7 @@ class Test(unittest.TestCase):
             self.assertIn(A.FAKE, text.splitlines()[0])       # 파일 이름을 바꿔도 가짜라는 표시가 남는다
             self.assertTrue(all(f.name.startswith(A.FAKE_FILE) and f.stat().st_size > 500 for f in r['files']))
             self.assertEqual(r['count']['짝지은 사람'], 12)
-            self.assertEqual(text.count('(역문항)'), 1)
+            self.assertEqual(text.count('(역문항)'), 2)
             pair, _ = A.match(*files)
             self.assertAlmostEqual(r['scale'].iloc[0]['변화'], sum(b - a for a, b in zip(pair['q1_전'], pair['q1_후'])) / len(pair))
             self.assertEqual(r['ox'].iloc[1]['후 맞힌 사람'], sum(x == SV['ox'][1]['answer'] for x in pair['ox2_후']))

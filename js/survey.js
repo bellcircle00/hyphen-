@@ -22,8 +22,10 @@
     },
     /** 저장한 답 { q, ox, 나머지 }을 폼의 칸 이름으로 펼친다 */
     flat(code, v) { const o = { code }; v.q.forEach((x, i) => o['q' + (i + 1)] = x); v.ox.forEach((x, i) => o['ox' + (i + 1)] = x); for (const [k, x] of Object.entries(v)) if (k !== 'q' && k !== 'ox') o[k] = x; return o; },
-    /** 문항이 7개이고 O/X가 없던 때의 기록을 지금 모양으로 바꾼다. 앞의 5문항은 그대로다 */
-    fix(v, n = 5) { return Array.isArray(v) ? { q: v.slice(0, n), ox: [] } : v; },
+    /** O/X가 없던 때의 기록(점수 7개의 목록)을 지금 모양으로 바꾼다. 5문항만 묻던 때의 기록은 뒤의 두 점수가 비어 있다 */
+    fix(v) { return Array.isArray(v) ? { q: v.slice(), ox: [] } : v; },
+    /** 전후에 모두 답한 5점 문항의 자리 */
+    both(sv, a, b) { return sv.items.map((_, i) => i).filter(i => a.q[i] && b.q[i]); },
     /** 맞힌 O/X 수. 예전 기록처럼 O/X가 없으면 null */
     right(sv, v) { return v && v.ox.length ? sv.ox.filter((o, i) => v.ox[i] === o.answer).length : null; },
 
