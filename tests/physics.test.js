@@ -21,10 +21,10 @@ test('벽 두께: 1 m 벽을 수직으로 지나면 1 m, 45도로 지나면 √2
   const lv = new Dose.Level({ ...data.levels[0], sources: [], extra: [{ t: 'W', x: 300, z: 60, w: 1, d: 30, h: 3 }] }, { ...site, blocks: [], halls: [], rounds: [] }, data.common);
   near(lv.wallLength(290, 75, 310, 75), 1, 1e-6); near(lv.wallLength(290, 65, 310, 85), Math.SQRT2, 1e-6); assert.equal(lv.wallLength(290, 95, 310, 95), 0);
 });
-test('비교 기준: 강의자료 값과 같고, 급성 영향은 Gy로 적는다', () => {
-  const L = doses.items.filter(d => /^lecture/.test(d.source)).map(d => d.mSv); assert.deepEqual([...L].sort((a, b) => a - b), [0.0001, 0.005, 0.01, 0.1, 0.1, 1, 2.4, 3, 7, 20, 100, 1000, 4000]);
+test('비교 기준: 기관 자료로 확인한 값이고, 급성 영향은 Gy로 적는다', () => {
+  assert.deepEqual(doses.items.map(d => d.mSv).sort((a, b) => a - b), [0.0001, 0.005, 0.01, 0.1, 0.1, 1, 2.4, 3, 6.6, 7, 20, 100, 100, 1000, 4000]); assert.deepEqual(doses.items.filter(d => /^class/.test(d.source)).map(d => d.name), ['바나나 1개', '복부 CT 1회']);
   for (const d of doses.items) assert.equal(d.unit === 'Gy', d.mSv >= 1000, d.name);
-  assert.equal(Dose.xray(1000), '흉부 X선 약 10회'); assert.equal(Dose.xray(10), '흉부 X선 1회의 약 1/10'); assert.equal(Dose.text(2.5), '2.50 µSv'); near(Dose.risk(1000, doses.risk.perSv), .0055, 1e-9); assert.equal(Dose.percent(.0055), '약 0.0055%'); assert.equal(Dose.percent(.55), '약 0.55%'); assert.equal(Dose.percent(1e-5), '0.0001% 미만'); for (const s of doses.risk.sources) assert.ok(s.url && s.checked);
+  assert.equal(Dose.xray(1000), '흉부 X선 약 10회'); assert.equal(Dose.xray(10), '흉부 X선 1회의 약 1/10'); assert.equal(Dose.text(2.5), '2.50 µSv'); near(Dose.risk(1000, doses.risk.perSv), .0055, 1e-9); assert.equal(Dose.percent(.0055), '약 0.0055%'); assert.equal(Dose.percent(.55), '약 0.55%'); assert.equal(Dose.percent(1e-5), '0.0001% 미만'); assert.deepEqual(doses.risk.source, ['hpa', 'cancer']);
 });
 for (const raw of data.levels) test('지도 ' + raw.id + ': 자리가 벽 속이 아니고, 도달 가능, 안내선 선량 ≤ 최단 선량', () => {
   const lv = make(raw), spots = (lv.team || []).map(t => t.spot), ok = p => assert.ok(!lv.solid(p.x, p.z), JSON.stringify(p));
@@ -68,8 +68,8 @@ test('점프: 구르기·공중·딛기의 빠르기가 끊기지 않고, 가장
 });
 test('점프 높이는 화면이 느려도(초당 20장) 거의 같다', () => { const o = Jump.make(); let top = 0; Jump.start(o); for (let i = 0; i < 40; i++) { Jump.step(o, .05, 0); top = Math.max(top, o.y); } near(top, Jump.height, .03); });
 test('출처: 화면에 나오는 행동요령은 모두 원문 주소와 대조한 날짜가 있다', () => {
-  const A = require('../data/actions.json'), S = require('../data/scenario.json'), Q = require('../data/quiz.json');
-  for (const [k, a] of Object.entries(A.actions)) { const s = A.sources[a.source]; assert.ok(s, k); assert.match(s.url, /^https:\/\//); assert.match(s.checked, /^\d{4}-\d\d-\d\d$/); }
-  for (const st of Object.values(S.stages)) { for (const c of st.cards || []) { assert.ok(A.actions[c.action], c.action); assert.ok(st.tipSource); assert.equal(c.options.filter(o => o.ok).length, 1); } } for (const q of Q.quiz) if (q.action) assert.ok(A.actions[q.action], q.action); for (const d of doses.items) assert.ok(doses.sources[d.source], d.name);
-  assert.ok(A.sources[A.notice.source]); for (const g of site.guide) assert.ok(g.source, g.name); for (const [k, t] of Object.entries(require('../data/terms.json'))) if (k[0] !== '_') assert.ok(t.name && t.text, k);
+  const A = require('../data/actions.json'), SRC = require('../data/sources.json').list, S = require('../data/scenario.json'), Q = require('../data/quiz.json');
+  for (const [k, a] of Object.entries(A.actions)) { const s = SRC.find(s => s.id === a.source); assert.ok(s, k); assert.match(s.url, /^https:\/\//); assert.match(s.checked, /^\d{4}-\d\d-\d\d$/); }
+  for (const st of Object.values(S.stages)) { for (const c of st.cards || []) { assert.ok(A.actions[c.action], c.action); assert.ok(st.tipSource); assert.equal(c.options.filter(o => o.ok).length, 1); } } for (const q of Q.quiz) if (q.action) assert.ok(A.actions[q.action], q.action); 
+  for (const g of site.guide) assert.ok(g.source, g.name); for (const [k, t] of Object.entries(require('../data/terms.json'))) if (k[0] !== '_') assert.ok(t.name && t.text, k);
 });

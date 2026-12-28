@@ -39,10 +39,9 @@
   };
   /** 접어 둔 출처. 셋째 카드는 항목마다 자료별 값을 적는다 */
   function source(c) {
-    const S = App.data.learn.sources, X = App.data.doses, L = c.items ? Intro.bars(c.items, X) : [];
-    const rows = L.map(d => `<li><b>${esc(d.name)}</b> ${esc(X.sources[d.source].short)} ${Dose.neat(d.mSv)}${d.check ? ', ' + esc(d.check) : ''}</li>`).join('');
-    const cites = c.items ? ['govuk', 'mfds', 'env', 'lecture'].map(k => App.cite(X.sources[k])) : c.source.map(k => S[k] ? App.cite(S[k]) : esc(k));
-    return `<details class="fold"><summary>출처 보기</summary><p>${esc(c.note)}</p>${rows ? `<ul>${rows}</ul>` : ''}<p>출처: ${cites.join(', ')}</p></details>`;
+    const X = App.data.doses, L = c.items ? Intro.bars(c.items, X) : [];
+    const rows = L.map(d => `<li><b>${esc(d.name)}</b> ${esc(App.from(d.source))} ${Dose.neat(d.mSv)}${d.check ? ', ' + esc(d.check) : ''}</li>`).join('');
+    return `<details class="fold"><summary>출처 보기</summary><p>${esc(c.note)}</p>${rows ? `<ul>${rows}</ul>` : ''}<p>출처: ${App.cites(c.items ? [...new Set(L.map(d => d.source))].concat('env-life', 'class:39') : c.source)}</p></details>`;
   }
   const card = (c, i) => `<section data-i="${i}" aria-labelledby="iT${i}"><h2 id="iT${i}">${esc(c.title)}</h2><div class="pic">${PIC[c.id](c)}</div><div class="say">${c.lines.map(t => `<p>${keep(t)}</p>`).join('')}${source(c)}</div></section>`;
 

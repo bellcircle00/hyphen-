@@ -11,19 +11,26 @@
   /** 이 기기에서 여러 사람이 답한 설문을 이름 없이 모아 둔 목록. 어디로도 보내지 않는다 */
   App.log = { key: 'hyphen-drill-log', get() { try { return JSON.parse(localStorage.getItem(this.key) || '[]'); } catch (e) { return []; } }, set(v) { try { localStorage.setItem(this.key, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 
-  /** 출처 이름, 원문 주소, 원문을 확인한 날짜 */
-  App.cite = s => `${s.url ? `<a href="${App.esc(s.url)}" target="_blank" rel="noopener">${App.esc(s.name)}</a>` : App.esc(s.name)}${s.checked ? ` <span class="nw">(${s.checked} 원문 확인)</span>` : ''}`;
+  /* ── 출처: 모두 data/sources.json에 있고, 다른 곳은 id로 가리킨다. 'class:38'은 강의자료 38쪽이다 ── */
+  App.source = ref => { const [id, at] = ref.split(':'), s = App.data.sources.list.find(x => x.id === id); if (!s) throw new Error('sources.json에 없는 출처: ' + ref); return { ...s, at }; };
+  /** 화면의 출처 줄. 같은 기관끼리 묶어 짧게 적고, 누르면 원문이 열린다. 자료의 전체 이름과 확인한 날짜는 '출처 모음'(#sources)에 있다 */
+  App.cites = refs => {
+    const G = new Map(); for (const r of [].concat(refs)) { const s = App.source(r), list = G.get(s.short) || []; list.push(s.url ? `<a href="${App.esc(s.url)}" target="_blank" rel="noopener" title="${App.esc(s.title)}">${App.esc(s.topic)}</a>` : App.esc(s.at)); G.set(s.short, list); }
+    return [...G].map(([who, list]) => who === '수업' ? `수업에서 배운 내용(강의자료 ${list.join(', ')}쪽)` : `${App.esc(who)}(${list.join(', ')})`).join(', ');
+  };
+  /** 항목 옆에 적는 아주 짧은 출처: 기관 이름이나 '수업자료 39쪽' */
+  App.from = ref => { const s = App.source(ref); return s.url ? s.short : `수업자료 ${s.at}쪽`; };
   /** 행동요령 문구와 출처 */
   App.quote = key => {
-    const a = App.data.actions.actions[key], s = App.data.actions.sources[a.source];
-    return `<blockquote>${App.esc(a.text)}<cite>출처: ${App.cite(s)}</cite></blockquote>`;
+    const a = App.data.actions.actions[key];
+    return `<blockquote>${App.esc(a.text)}<cite>출처: ${App.cites(a.source)}</cite></blockquote>`;
   };
   /** 용어 옆의 물음표 단추. data/terms.json의 이름을 준다 */
   App.term = (key, label) => `<button type="button" class="term" data-term="${key}">${App.esc(label || App.data.terms[key].name)}<i aria-hidden="true">?</i><span class="sr"> 뜻 보기</span></button>`;
   /** 접어 두는 깊은 내용. 기본 화면은 쉬운 말로 쓰고, 식·숫자의 뜻·전문용어는 이 안에 넣는다 */
   App.deep = html => `<details class="fold deep"><summary><span>더 자세히 <small>(원자력공학과 수업 내용)</small></span></summary><div>${html}</div></details>`;
   /** 받은 양(µSv)의 추가 암 위험(대략적인 추정)을 평생 암에 걸릴 확률과 나란히 보여 준다. 값과 출처는 data/doses.json의 risk */
-  App.riskNote = () => { const r = App.data.doses.risk; return `<p class="sub">${App.esc(r.note)} 출처: ${r.sources.map(App.cite).join(', ')}</p>`; };
+  App.riskNote = () => { const r = App.data.doses.risk; return `<p class="sub">${App.esc(r.note)} 출처: ${App.cites(r.source)}</p>`; };
   App.risk = uSv => { const r = App.data.doses.risk; return `<details class="fold risk"><summary><span>추가 암 위험은 ${Dose.percent(Dose.risk(uSv, r.perSv))}(대략적인 추정). 평생 암에 걸릴 확률은 남자 ${r.life.men}%, 여자 ${r.life.women}%</span></summary>${App.riskNote()}</details>`; };
 
   /* ── 3D 파일은 훈련을 시작할 때 처음 불러온다. 그래서 첫 화면과 배우기 화면은 가볍게 열린다 ── */
@@ -36,7 +43,7 @@
   })().catch(e => { ready = null; throw e; });
 
   /* ── 화면 전환 ── */
-  const PAGES = ['learn', 'wind', 'ai', 'phone', 'quiz', 'record'];
+  const PAGES = ['learn', 'wind', 'ai', 'phone', 'quiz', 'record', 'sources'];
   function route() {
     Intro.hide(); Hud.hide(); const [name, sub] = (location.hash.slice(1) || 'home').replace(/[^a-z-]/g, '').split('-'), page = PAGES.includes(name);
     $('visor').hidden = !!page; $('page').hidden = !page; document.body.style.overflow = page ? '' : 'hidden';
@@ -57,7 +64,7 @@
 
   async function start() {
     try {
-      const names = ['site', 'levels', 'scenario', 'actions', 'doses', 'terms', 'quiz', 'learn', 'aipage', 'intro'];
+      const names = ['site', 'levels', 'scenario', 'actions', 'doses', 'terms', 'quiz', 'learn', 'aipage', 'intro', 'sources'];
       const got = await Promise.all(names.map(n => fetch('data/' + n + '.json').then(r => { if (!r.ok) throw new Error(n); return r.json(); })));
       names.forEach((n, i) => App.data[n] = got[i]);
     } catch (e) {
@@ -67,7 +74,7 @@
       return;
     }
     // 물음표 단추를 누르면 용어 풀이 창이 열린다
-    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-term]'); if (!b) return; const t = App.data.terms[b.dataset.term]; $('termT').textContent = t.name; $('termP').textContent = t.text; $('termM').hidden = !t.more; $('termM').open = false; $('termM').lastElementChild.textContent = t.more || ''; $('termS').textContent = t.source ? '출처: ' + t.source : ''; $('term').showModal(); });
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-term]'); if (!b) return; const t = App.data.terms[b.dataset.term]; $('termT').textContent = t.name; $('termP').textContent = t.text; $('termM').hidden = !t.more; $('termM').open = false; $('termM').lastElementChild.textContent = t.more || ''; $('termS').innerHTML = t.source ? '출처: ' + App.cites(t.source) : ''; $('term').showModal(); });
     $('term').addEventListener('click', e => { if (e.target === $('term') || e.target.closest('button')) $('term').close(); });
     Intro.init(); Game.init(); addEventListener('hashchange', route); route();
   }

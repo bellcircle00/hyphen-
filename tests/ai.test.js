@@ -39,7 +39,7 @@ test('장면 셋: 거짓 신호 하나는 정지 안 함, 실제 이상은 정�
 
 test('화면의 틀: 교육용 표시, AI는 보조, 출처와 용어, 메뉴 연결', () => {
   assert.equal(P.must, '합성 데이터로 학습한 교육용 모형 · 실제 원전 판단에 쓰지 않음'); assert.match(P.lead, /대신하지 않고/); assert.match(P.who, /AI가 정하지 않아요.*방재요원/); assert.match(T.end, /사람이 정하고 증명/);
-  for (const s of [...P.leadSource, ...T.source, ...D.source, G.source[0]]) assert.match(s, /강의자료 \d+주차 [\d·~]+쪽/); for (const k of [...T.terms, ...D.terms, ...G.terms]) assert.ok(terms[k].text && terms[k].source, k);
+  for (const s of [...P.leadSource, ...T.source, ...D.source, ...G.source]) assert.match(s, /^class-ai:\d+주차 [\d·~]+$|^nrc-/); for (const k of [...T.terms, ...D.terms, ...G.terms]) assert.ok(terms[k].text && terms[k].source, k);
   const html = file('index.html'), app = file('js/app.js'); assert.equal(html.split('href="#ai"').length, 3, '상단 메뉴와 첫 화면'); assert.match(app, /PAGES = \[[^\]]*'ai'/); assert.match(app, /'aipage'/);
   assert.ok(html.indexOf('js/nn.js') < html.indexOf('js/ai.js')); assert.doesNotMatch(file('js/ai.js'), /THREE|https?:/); // AI 화면은 3D를 부르지 않고, 밖의 파일을 받지 않는다
 });
@@ -179,7 +179,7 @@ test('CNN의 글: 손잡이 계산, 이동 실험의 설명이 잰 값과 맞고
   assert.ok(H.flat[3] - H.cnn[3] > .05, '펴서 넣은 신경망이 덜 떨어졌다는 글'); assert.ok(H.cnn[0] - H.cnn[3] > H.flat[0] - H.flat[3]); assert.ok(Math.abs(m.once.shift[3] - H.flat[3]) < .03, '줄이기를 한 번만 하면 비슷하다는 글'); assert.ok(Math.min(H.cnnWide[3], H.flatWide[3]) > .8); assert.ok(m.seeds.cnn.every((v, i) => v < m.seeds.flat[i]) && m.seeds.cnnFar.every((v, i) => v < m.seeds.flatFar[i]), '씨앗을 바꿔도 같은 순서');
   assert.ok(m.caught.faint.caught === m.caught.faint.n && m.caught.two.caught / m.caught.two.n > .8); assert.equal(H.n[3], m.caught.far[3].n); assert.ok(Math.abs(1 - m.caught.far[3].wrong / H.n[3] - H.cnn[3]) < 1e-4);
   assert.equal(W.end, 'AI가 바람 방향을 짐작해도, 대피 방향과 시점은 지자체 방재요원의 안내를 따라요.'); for (const q of new Set(all.match(/\{[a-z0-9]+\}/g))) assert.ok(new RegExp(`\\b${q.slice(1, -1)}\\b ?[:,}]`).test(js), q); assert.doesNotMatch(all, /안전하다|위험하다/);
-  for (const t of W.terms) assert.ok(terms[t].source || terms[t].text, t); for (const t of ['conv', 'pool']) assert.match(terms[t].source, /13주차/); assert.match(js, /const wind = [\s\S]*guard\('wG'\)/); assert.doesNotMatch(file('js/pages.js'), /AI\./); // CNN은 '더 알아보기' 화면에만 있다
+  for (const t of W.terms) assert.ok(terms[t].source || terms[t].text, t); for (const t of ['conv', 'pool']) assert.match(terms[t].source.join(), /13주차/); assert.match(js, /const wind = [\s\S]*guard\('wG'\)/); assert.doesNotMatch(file('js/pages.js'), /AI\./); // CNN은 '더 알아보기' 화면에만 있다
 });
 test('퀴즈의 원자력과 AI 문제: 답과 해설의 숫자를 다시 계산해도 맞고, 강의 쪽수가 있다', () => {
   const Q = require('../data/quiz.json').quiz.filter(q => q.part), find = w => { const q = Q.find(x => x.q.includes(w)); assert.ok(q, w); return q; }, right = q => q.options[q.answer];
@@ -193,5 +193,5 @@ test('퀴즈의 원자력과 AI 문제: 답과 해설의 숫자를 다시 계산
   assert.match(right(find('무슨 사고인지')), /안전 기능 6가지.*무너지는 기능부터/); assert.equal(G.safety.list.length, 6);
 });
 test('용어 풀이: 7단계까지의 새 낱말이 모두 있고 강의 쪽수가 적혀 있다', () => {
-  for (const [k, name] of [['perceptron', '퍼셉트론'], ['softmax', '소프트맥스'], ['loca', 'LOCA'], ['sgtr', 'SGTR'], ['extrapolation', '외삽'], ['conv', '합성곱'], ['pool', '풀링'], ['decayheat', '붕괴열'], ['delayed', '지발중성자'], ['tempco', '음의 온도 계수']]) { assert.ok(terms[k].name.includes(name), k); assert.match(terms[k].source, /강의자료 \d+주차/, k); }
+  for (const [k, name] of [['perceptron', '퍼셉트론'], ['softmax', '소프트맥스'], ['loca', 'LOCA'], ['sgtr', 'SGTR'], ['extrapolation', '외삽'], ['conv', '합성곱'], ['pool', '풀링'], ['decayheat', '붕괴열'], ['delayed', '지발중성자'], ['tempco', '음의 온도 계수']]) { assert.ok(terms[k].name.includes(name), k); assert.match(terms[k].source.join(), /class-ai:\d+주차/, k); }
 });

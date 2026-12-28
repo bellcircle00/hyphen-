@@ -10,7 +10,7 @@
 ## 규칙
 - 기술: HTML/CSS/JavaScript만 쓴다. 빌드 도구 없이 GitHub Pages로 배포한다. 3D는 `lib/three.min.js`(0.159) 하나만 쓴다. 신경망 학습만 `ml/`의 파이썬(PyTorch)으로 하고, 웹은 내보낸 가중치로 답을 내는 계산(순전파)만 `js/nn.js`에서 한다. 새 외부 라이브러리나 CDN을 넣지 않는다.
 - 행동요령 문구는 `data/actions.json`, 선량 비교 수치는 `data/doses.json`에 있는 것만 쓴다. 새로 지어내거나 출처 없는 수치를 넣지 않는다.
-- 출처는 정부·지자체·국제기구 원문을 주 출처로 쓰고, 원자력과AI입문 강의자료는 수업에서 배운 내용으로 함께 적는다(쪽 번호를 적는다). AI 모형처럼 수업에만 있는 내용은 강의자료를 그대로 쓴다. 비유를 우리가 만들었으면 화면에 그렇게 적는다. 원문을 직접 열어 글자와 숫자를 대조한 출처만 넣고, 웹 출처는 대조한 날짜를 `checked`에 적는다.
+- 출처는 모두 `data/sources.json`에 두고 다른 곳은 `id`로 가리킨다(`"class:38"`은 강의자료 38쪽). 화면에는 `App.cites()`로 적는다. 정부·지자체·국제기구 원문을 주 출처로 쓰고, 원자력과AI입문 강의자료는 수업에서 배운 내용으로 함께 적는다(쪽 번호를 적는다). AI 모형처럼 수업에만 있는 내용은 강의자료를 그대로 쓴다. 비유를 우리가 만들었으면 화면에 그렇게 적는다. 원문을 직접 열어 글자와 숫자를 대조한 출처만 넣고, 웹 출처는 대조한 날짜를 `checked`에 적는다. 확인하지 못한 값은 `need`에 적어 화면의 '확인 필요'에 보인다.
 - 체력, 부상, 게임 오버를 넣지 않는다. 방사선은 받는 동안 아무 느낌이 없으므로, 받은 양은 별점(ALARA), 흉부 X선·자연방사선 비교, 추가 암 위험의 대략적인 추정(`doses.json`의 `risk`)으로만 보여 준다. 추정치에는 '대략적인 추정'이라는 말과 LNT 가정 설명을 꼭 붙인다. 훈련이 멈추는 것은 집결 시간을 넘겼을 때와 통제 구역에 세 번 들어갔을 때뿐이다.
 - 게임 안의 선량은 모두 µSv와 µSv/h로 쓴다. 한꺼번에 받았을 때의 급성 영향만 Gy로 쓴다.
 - 가상 선량률은 백색 < 청색 < 적색 순서로 커지고, 부지 안 최댓값은 12 mSv/h를 넘기지 않는다. 백색비상과 견학에는 폭발, 불, 증기, 뛰는 사람을 넣지 않는다. 이 규칙들은 시험이 확인한다.
@@ -33,7 +33,8 @@
 | `data/levels.json` | 견학·백색·청색·적색의 출발점, 집결지, 선원, 바람, 별 기준, 시간 제한, 연출의 자리. `common`은 네 단계가 함께 쓰는 값 |
 | `models/` | 사람 겉모양·뼈대·동작(`people.json`)과 그림. 점프 동작은 CMU Motion Capture Database, 나머지는 Microsoft Rocketbox, MIT |
 | `data/actions.json`, `data/doses.json`, `data/terms.json`, `data/quiz.json` | 행동요령과 안내 받는 곳·반드시 보이는 안내문(`program`, `windNote`), 선량 비교, 용어 풀이, 퀴즈·설문 |
-| `data/learn.json` | 배우기 화면의 글, 숫자, 출처 |
+| `data/sources.json` | 출처 목록(`id`, 기관, 자료 이름, 연도, 주소, 확인한 날짜, 메모)과 '확인 필요'(`need`). `#sources` 화면이 그대로 보여 준다 |
+| `data/learn.json` | 배우기 화면의 글과 숫자 |
 | `data/intro.json`, `js/intro.js` | '선량이 뭐예요? 30초 설명' 카드 3장의 글, 그림과 넘기기. 카드마다 문장 3개, 한 문장 40자까지 |
 | `js/dose.js`, `js/plume.js`, `js/path.js` | 역제곱·차폐·시간과 표시 단위, 가우시안 플룸과 CNN의 입력 지도(`ml/make_plume_maps.mjs`도 함께 쓴다), 경로 계산 |
 | `js/ai.js`, `data/aipage.json` | '더 알아보기: 원자력과 AI' 화면(#ai)과 그 글. 절마다 결론 한 줄(`first`) → 쉬운 설명과 조작 → 접어 둔 수업 내용(`deep`) 순서. 학습한 가중치는 `data/ai/`에 둔다 |
@@ -50,13 +51,13 @@
 | `js/cards.js` | 가족의 전화 카드 |
 | `js/learn.js` | 방사선 바로 알기의 일곱 갈래, 선량률 그래프(`Learn.area`), 사람 그림 |
 | `js/share.js` | 결과 카드 그림, 보내기·저장 |
-| `js/pages.js` | 바람과 대피, 전화 연습, 퀴즈(8문제. `part`가 있는 5문제는 #ai의 확인 문제), 내 기록(설문 비교, 응답 모으기, CSV) |
+| `js/pages.js` | 출처 모음(#sources), 바람과 대피, 전화 연습, 퀴즈(8문제. `part`가 있는 5문제는 #ai의 확인 문제), 내 기록(설문 비교, 응답 모으기, CSV) |
 | `js/app.js` | 데이터 읽기, 화면 전환(#이름), 시작 전 설문, 용어 풀이 창, 저장, 3D 파일을 늦게 불러오기 |
 | `docs/easy-words.md` | 쉬운 말로 바꾼 글의 전/후 표, 화면별 글자 수 |
 | `docs/screens/` | 고치기 전후의 휴대폰 화면 사진과 글자 수 비교(`README.md`) |
 | `docs/code-guide.md` | 파일별 역할과 선량 계산 흐름 설명 한 장 |
-| `docs/model-review.md`, `docs/sources.md` | 계산 모델의 가정·한계·독립 시험·미검증 목록, 출처 목록과 자료마다 값이 다른 까닭 |
+| `docs/model-review.md`, `docs/sources.md` | 계산 모델의 가정·한계·독립 시험·미검증 목록, 자료마다 값이 다른 까닭과 확인 필요 목록 |
 
 ## 확인
 - 실행: `python -m http.server` 후 http://localhost:8000 (파일을 더블클릭하면 JSON을 읽지 못한다)
-- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `reactor.test.js`는 원자로 출력 맞추기 체험, `intro.test.js`는 30초 설명 카드의 글과 막대, `plain.test.js`는 화면 글이 쉬운지(문장 길이, '~요'체, 식은 접은 곳에만), `notice.test.js`는 안내 글의 차례와 할 일 글, 글자 크기, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다. `js/plume.js`의 식을 바꾸면 `python ml/plume_cnn.py`도 다시 돌린다)
+- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `reactor.test.js`는 원자로 출력 맞추기 체험, `intro.test.js`는 30초 설명 카드의 글과 막대, `plain.test.js`는 화면 글이 쉬운지(문장 길이, '~요'체, 식은 접은 곳에만), `notice.test.js`는 안내 글의 차례와 할 일 글, 글자 크기, `sources.test.js`는 출처가 모두 목록에 있고 기관 자료가 앞에 오는지, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다. `js/plume.js`의 식을 바꾸면 `python ml/plume_cnn.py`도 다시 돌린다)

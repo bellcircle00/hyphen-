@@ -2,15 +2,24 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id), esc = s => App.esc(s), body = h => { $('body').innerHTML = h; };
-  const link = s => App.cite(s);
   const Pages = window.Pages = {};
   const { fit, txt } = Learn; // 캔버스 그림 도구(js/learn.js)
 
   /** 실제 상황에서 안내가 오는 곳(data/actions.json의 notice) */
-  Pages.notice = () => { const n = App.data.actions.notice; return `<ul class="facts">${n.list.map(([who, how]) => `<li><b>${esc(who)}</b> ${esc(how)}</li>`).join('')}<li><b>백색비상</b> ${esc(n.white)}</li><li><b>대피</b> ${esc(n.guide)}</li><li><b>의약품</b> ${esc(n.medicine)}</li></ul><p class="cite">출처: ${link(App.data.actions.sources[n.source])}</p>`; };
+  Pages.notice = () => { const n = App.data.actions.notice; return `<ul class="facts">${n.list.map(([who, how]) => `<li><b>${esc(who)}</b> ${esc(how)}</li>`).join('')}<li><b>백색비상</b> ${esc(n.white)}</li><li><b>대피</b> ${esc(n.guide)}</li><li><b>의약품</b> ${esc(n.medicine)}</li></ul><p class="cite">출처: ${App.cites(n.source)}</p>`; };
 
   /* ── ② 방사선 바로 알기(js/learn.js) ── */
   Pages.learn = sub => Learn.page(sub);
+
+  /** 출처 모음: data/sources.json을 기관마다 묶어 보여 준다 */
+  Pages.sources = () => {
+    const S = App.data.sources, count = S.list.filter(s => s.url).length;
+    const item = s => `<li>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>` : `<b>${esc(s.title)}</b>`}<small>${[s.year, s.lang, s.checked && s.checked + ' 원문 확인'].filter(Boolean).map(esc).join(' · ')}</small><p>${esc(s.note)}</p></li>`;
+    const group = g => { const G = new Map(); for (const s of S.list.filter(s => s.group === g)) G.set(s.org, [...(G.get(s.org) || []), s]); return [...G].map(([org, list]) => `<details class="fold"><summary><span>${esc(org)} <small>${list.length}개</small></span></summary><ul class="refs">${list.map(item).join('')}</ul></details>`).join(''); };
+    body(`<section><h1>출처 모음</h1><p>이 페이지의 사실과 숫자를 어디에서 가져왔는지 모았어요. 기관의 자료 ${count}개는 원문을 직접 열어 확인했어요. 기관 이름을 누르면 자료가 나와요.</p></section>
+      ${Object.entries(S.groups).map(([g, name]) => `<section><h2>${esc(name)}</h2>${group(g)}</section>`).join('')}
+      <section><h2>확인 필요</h2><p>아직 기관의 원문에서 확인하지 못한 것이에요. 숨기지 않고 여기에 적어 두어요.</p><ul class="facts">${S.need.map(([what, why]) => `<li><b>${esc(what)}</b> ${esc(why)}</li>`).join('')}</ul></section>`);
+  };
 
   /* ── ③ 바람과 대피 ── */
   const W8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
@@ -26,9 +35,9 @@
         <div><label id="lC"><span>날씨 <output id="oC"></output></span></label><div class="seg" role="group" aria-labelledby="lC" id="seg">${'ABCDEF'.split('').map(c => `<button data-c="${c}">${c}</button>`).join('')}</div></div>
         <div class="read"><strong id="oH"></strong><p>우리 집 근처 연기의 진하기예요. 가장 진한 곳을 100으로 놓았어요.</p><p id="oI"></p></div></div></div>
       <p class="src">계산으로 만든 교육용 그림이에요. 실제 지도나 예측이 아니에요.</p>
-      ${App.deep(`<p>높이 50 m에서 나온 연기가 바람을 타고 퍼질 때, 땅 가까이의 진하기를 가우시안 플룸 모델로 계산했어요. 100은 풍속 1 m/s, 안정도 D일 때 가장 진한 곳의 값이에요.</p><p>날씨의 A~F는 공기가 위아래로 섞이는 정도, 곧 대기안정도예요. 지형과 건물, 비, 바람의 변화는 넣지 않았어요.</p><p>집 안 농도의 비율은 일본에서 잰 예예요. 집과 날씨에 따라 달라요. 출처: ${link(L.sources.indoor)}</p><p class="terms">${['plume', 'stability'].map(k => App.term(k)).join('')}</p>`)}${App.quote('wind')}</section>
+      ${App.deep(`<p>높이 50 m에서 나온 연기가 바람을 타고 퍼질 때, 땅 가까이의 진하기를 가우시안 플룸 모델로 계산했어요. 100은 풍속 1 m/s, 안정도 D일 때 가장 진한 곳의 값이에요.</p><p>날씨의 A~F는 공기가 위아래로 섞이는 정도, 곧 대기안정도예요. 지형과 건물, 비, 바람의 변화는 넣지 않았어요.</p><p>집 안 농도의 비율은 일본에서 잰 예예요. 집과 날씨에 따라 달라요. 출처: ${App.cites('env-indoor')}</p><p class="terms">${['plume', 'stability'].map(k => App.term(k)).join('')}</p>`)}${App.quote('wind')}</section>
     <section><h2>세 가지를 바꿔 보면 보이는 것</h2><div class="three"><div><h3>바람의 방향</h3><p>같은 거리라도 바람이 불어 가는 쪽은 진하고, 옆이나 반대쪽은 옅어요. 그래서 대피 방향은 거리만으로 정하지 않아요.</p></div><div><h3>바람의 빠르기</h3><p>바람이 2배 빨라지면 같은 자리의 진하기는 절반이 돼요. 대신 연기가 더 빨리 도착해요.</p></div><div><h3>날씨</h3><p>A에 가까울수록 위아래로 잘 섞여 넓게 퍼져요. F에 가까울수록 좁고 길게 뻗어요.</p></div></div>
-      <h2 style="margin-top:40px">${esc(why.title)}</h2><p>${esc(why.text)}</p>${App.deep(why.deep.map(x => `<p>${esc(x)}</p>`).join(''))}<p class="src">출처: ${why.source.map(k => link(L.sources[k])).join(', ')}</p>
+      <h2 style="margin-top:40px">${esc(why.title)}</h2><p>${esc(why.text)}</p>${App.deep(why.deep.map(x => `<p>${esc(x)}</p>`).join(''))}<p class="src">출처: ${App.cites(why.source)}</p>
       <div class="row"><a class="main" href="#phone">전화 연습으로 계속</a><a class="pill" href="#ai">더 알아보기: 원자력과 AI</a></div></section>`);
     const cv = $('cvW'); let geo = null;
     const conc = (x, y) => { const w = Plume.toWind(x * 1000, y * 1000, o.from + 90); return Plume.conc({ Q: 1, u: o.u, H: 50, cls: o.cls }, w.x, w.y) / Plume.REF * 100; };

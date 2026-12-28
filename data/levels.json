@@ -4,8 +4,8 @@
   "_팀원": "team의 spot은 안내선이 지나가는 자리다. 이 자리에서 팀원까지의 거리가 callRadius보다 짧아야 부를 수 있다.",
   "_위기": "crisis는 긴박함의 정도(0~3), siren은 사이렌(0~3), crowd는 함께 뛰는 무리 [x, z, 사람 수], steam은 새는 증기 [x, y, z, 방향 x, y, z], fire는 불 [x, y, z, 크기], sparks는 끊어진 전선 [x, y, z], booms는 전기 설비의 불에서 나는 폭발음과 흔들림 [출발 뒤 몇 초, 세기]다. 원전은 늘 폭발한다는 인상을 주지 않도록 적색비상도 두 번만 두고, 소리가 난 뒤에는 scenario.json의 boom으로 까닭을 알려 준다. 모두 긴장감을 위한 연출이고 선량 계산에는 쓰지 않는다. 백색비상은 영향이 발전소 건물 안에 머무는 단계이므로 연출 없이 사이렌과 방송만 둔다.",
   "_주의": "S(1 m 거리 선량률, µSv/h), peakRate(연기에서 가장 높은 선량률), shelter(실내에서 연기 영향이 줄어드는 비율), hvlPerMeter(콘크리트 1 m당 반가층 수), calm(안내선이 감수하는 선량률)은 모두 게임용 가상 값이다. 특히 hvlPerMeter 5는 벽의 효과를 색으로 보이려고 정한 값이고, 실제 반가층은 방사선 에너지와 콘크리트 밀도에 따라 다르다. 실제 원전이나 실제 사고의 수치가 아니다. 부지 어디에서도 12 mSv/h(12,000 µSv/h)를 넘지 않게 하고, 백색 < 청색 < 적색 순서로 커지게 정했다.",
-  "_배경": "background는 자연방사선(µSv/h)이다. 원자력과AI입문 강의자료 38쪽의 서울 평상시 공간 선량률 0.1~0.2 µSv/h의 가운데 값을 썼다. minutesPerSecond는 게임 속 1초를 실제 몇 분으로 셀지다.",
-  "common": { "scale": [0.1, 10000], "ticks": [10000, 1000, 100, 10, 1, 0.1], "background": 0.15, "minutesPerSecond": 0.5, "hvlPerMeter": 5 },
+  "_배경": "background는 자연방사선(µSv/h)이다. 한국수력원자력이 적은 우리나라 평상시 값 0.05~0.3 µSv/h 안에서 고른 가상 값이다(강의자료 38쪽은 서울을 0.1~0.2로 적는다). maxRate는 부지 안에서 넘지 않게 한 가상 선량률의 한계(µSv/h)로, 후쿠시마 제1원전 정문 근처에서 잰 가장 높은 값(maxSource)을 따랐다. minutesPerSecond는 게임 속 1초를 실제 몇 분으로 셀지다.",
+  "common": { "scale": [0.1, 10000], "ticks": [10000, 1000, 100, 10, 1, 0.1], "background": 0.15, "minutesPerSecond": 0.5, "hvlPerMeter": 5, "maxRate": 12000, "maxSource": ["env-gate"] },
   "levels": [
     {
       "id": "tour", "sky": "clear", "speed": 6, "calm": 1, "crisis": 0, "siren": 0, "doseGoal": 0, "limit": 0,

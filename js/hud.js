@@ -46,7 +46,7 @@
   const row = (name, v, more) => `<li><span>${name}</span><b>${v}</b>${more ? `<small>${more}</small>` : ''}</li>`;
   function info() {
     const s = G.s, lv = G.lv, k = todo(), t = text(k), p = s.info;
-    const spot = p ? `<h3>${esc(p.name)}</h3><p>${esc(p.text)}</p>${p.more ? `<p>${esc(p.more)}</p>` : ''}<p class="cite">출처: ${esc(p.source)}</p>` : '';
+    const spot = p ? `<h3>${esc(p.name)}</h3><p>${esc(p.text)}</p>${p.more ? `<p>${esc(p.more)}</p>` : ''}<p class="cite">출처: ${App.cites(p.source)}</p>` : '';
     const list = lv.tasks.map(q => { const ok = s.tasks[q], hand = q === 'restricted'; return `<li class="${ok ? 'ok' : q === k ? 'now' : ''}">${icon(ok ? 'check' : G.LABEL[q][1])}<span>${G.taskName(q)}${count(q)}${hand ? `<small>${s.entered ? `${s.entered}번 들어갔어요. ${G.LIMIT}번이면 훈련이 멈춰요.` : '노란 선 안쪽에는 들어가지 않아요.'}</small>` : ''}</span></li>`; }).join('');
     const wall = s.cut > 1 ? row('벽이 막는 중', `약 1/${Number(s.cut.toPrecision(s.cut < 10 ? 1 : 2)).toLocaleString('en-US')}로 줄음`, `벽이 없다면 ${Dose.num(s.open)} µSv/h인 자리예요.`) : '';
     return `${spot}<h3>지금 할 일</h3><p class="key">${esc(t.now)}</p><p>${esc(t.more)}</p>

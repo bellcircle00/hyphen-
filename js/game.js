@@ -358,7 +358,7 @@
     // 견학 설명: 다가가면 나타나고, 멀어지면 사라진다
     if (lv.spots.length) {
       let at = null; for (const p of lv.spots) { const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < 5.5 && s.seen.includes(p.id)) at = p; if (d < 3.4 && !s.seen.includes(p.id)) { at = p; s.seen.push(p.id); Q.clear(); msg(); if (world) world.spotSeen(p.id); if (s.seen.length === lv.spots.length) done('spots'); else { tasksHud(); Snd.ok(); } s.guideAt = 0; s.redo = true; } }
-      if (at !== s.info) { s.info = at; $('hInfo').hidden = !at; $('visor').classList.toggle('reading', !!at); if (at) $('hInfo').innerHTML = `<b>${esc(at.name)}</b><p>${esc(at.text)}</p>${at.more ? `<p>${esc(at.more)}</p>` : ''}<cite>출처: ${esc(at.source)}</cite>`; }
+      if (at !== s.info) { s.info = at; $('hInfo').hidden = !at; $('visor').classList.toggle('reading', !!at); if (at) $('hInfo').innerHTML = `<b>${esc(at.name)}</b><p>${esc(at.text)}</p>${at.more ? `<p>${esc(at.more)}</p>` : ''}<cite>출처: ${App.cites(at.source)}</cite>`; }
     }
     // 바람 변화(적색비상)
     if (lv.windShift) {
@@ -377,7 +377,7 @@
   /** 오염검사: 재기 → 묻은 곳 찾기 → 벗고 씻기 → 다시 재기. 두 장비의 표시를 나란히 두어 피폭(받은 양)과 오염(묻은 것)의 차이를 보여 준다. 이 창이 열린 동안에는 시간이 가지 않는다 */
   function check(n) {
     s.mode = 'check'; const T = s.c.decon, end = n === T.length, G = [['재는 중', ''], ['반응 있음', 'hit'], ['씻는 중', ''], ['반응 없음', 'ok']][n];
-    panel(`<h2>오염검사 <small class="nth">${n + 1} / ${T.length + 1}</small></h2><div class="scan">${Learn.person(['scan', 'skin', 'wash', 'clean'][n])}<div class="gauges"><div class="${G[1]}"><span>오염검사기</span><strong>${G[0]}</strong><small>방사성물질이 묻었는지 봐요</small></div><div><span>개인선량계</span><strong>${Dose.text(s.dose)}</strong><small>지금까지 받은 양. 씻어도 줄지 않아요</small></div></div></div><p class="key">${esc(end ? s.c.clean : T[n])}</p>${end ? `<p class="sub">겉옷을 벗는 것만으로 묻은 방사성물질의 최대 90%를 없앨 수 있어요. 출처: ${App.cite(App.data.learn.sources.clean)}</p>` : ''}<div class="row"><button class="main" id="pGo">${['결과 보기', '겉옷 벗고 씻기', '다시 재기', '집결지로 가기'][n]}</button></div>`);
+    panel(`<h2>오염검사 <small class="nth">${n + 1} / ${T.length + 1}</small></h2><div class="scan">${Learn.person(['scan', 'skin', 'wash', 'clean'][n])}<div class="gauges"><div class="${G[1]}"><span>오염검사기</span><strong>${G[0]}</strong><small>방사성물질이 묻었는지 봐요</small></div><div><span>개인선량계</span><strong>${Dose.text(s.dose)}</strong><small>지금까지 받은 양. 씻어도 줄지 않아요</small></div></div></div><p class="key">${esc(end ? s.c.clean : T[n])}</p>${end ? `<p class="sub">겉옷을 벗는 것만으로 묻은 방사성물질의 최대 90%를 없앨 수 있어요. 출처: ${App.cites('ukhsa-clean')}</p>` : ''}<div class="row"><button class="main" id="pGo">${['결과 보기', '겉옷 벗고 씻기', '다시 재기', '집결지로 가기'][n]}</button></div>`);
     on('pGo', () => { if (!end) { Snd.tick(); check(n + 1); return; } s.mode = 'play'; closePanel(); keys.clear(); s.guideAt = 0; s.redo = true; done('decon', '검사를 마쳤어요. 집결지로 들어가요.'); }); $('pGo').focus({ preventScroll: true });
   }
   /** 훈련이 중간에 멈춘 경우: 'time' 집결 시간을 넘겼다, 'zone' 통제 구역에 세 번 들어갔다. 다시 시작하면 같은 단계를 처음부터 한다 */
@@ -397,7 +397,7 @@
   }
 
   /** 단계를 마친 뒤 보여 주는 핵심 정리(data/scenario.json의 learned) */
-  const learned = c => `<h3>이번 단계에서 알아 둘 것</h3><ul class="facts learned">${c.learned.map(([t, src]) => `<li>${esc(t)}<small>출처: ${esc(src)}</small></li>`).join('')}</ul>`;
+  const learned = c => `<h3>이번 단계에서 알아 둘 것</h3><ul class="facts learned">${c.learned.map(([t, src]) => `<li>${esc(t)}<small>출처: ${App.cites(src)}</small></li>`).join('')}</ul>`;
   /** 받은 양의 절반을 어디에서 얼마 동안 받았는지. 별을 못 받은 까닭을 알려 줄 때 쓴다 */
   function hot() {
     const L = s.log.slice().sort((a, b) => b[1] - a[1]), all = L.reduce((t, q) => t + q[1], 0); let sum = 0, n = 0, x = 0, z = 0; while (n < L.length && sum < all * .5) { const q = L[n++]; sum += q[1]; x += q[2] * q[1]; z += q[3] * q[1]; } if (!n) return '';
@@ -433,7 +433,7 @@
       <ul class="crit">${li(low, '받는 양 줄이기', low ? `이 훈련의 기준 ${Dose.text(lv.doseGoal)}보다 적게 받았어요` : `기준 ${Dose.text(lv.doseGoal)}보다 많이 받았어요. ${hot()}`, '선량률이 높은 곳은 멀리 돌거나 벽 뒤로 지나가요. 초록 안내선을 따라가면 걸어서도 기준보다 적게 받아요')}${li(main, '안내에 따라 임무 마치기', main ? '할 일을 모두 마쳤고 통제 구역에 들어가지 않았어요' : [s.entered ? `통제 구역에 ${s.entered}번 들어갔어요` : '', miss.length ? `하지 않은 일: ${miss.join(', ')}` : ''].filter(Boolean).join('. '), s.entered ? '노란 선 안쪽은 선량률이 높은 곳이에요. 가까워 보여도 돌아가요' : '훈련 화면에 나오는 할 일을 차례대로 마치면 받아요')}${li(all, '가족에게 행동요령 알려 주기', `전화 ${s.c.cards.length}통 중 ${s.right}통을 행동요령에 맞게 답했어요`, "틀린 전화는 '전화 연습'에서 다시 풀 수 있어요")}</ul>
       <div class="cmp"><canvas id="rMap" width="680" height="600"></canvas><div class="routes">${R.map(r => `<div style="--c:${r.color}"><b>${r.name}</b><span>${Math.round(r.len)} m · ${Dose.text(r.dose)}</span><i style="width:${Math.max(.6, r.dose / max * 100)}%"></i></div>`).join('')}<p class="sub">초록과 파란 길은 내 평균 빠르기로 잰 값이에요. 지도는 밝은 색일수록 선량률이 높아요.</p></div></div>
       <details class="fold"><summary>선량률이 어떻게 변했는지 그래프로 보기</summary><canvas id="rArea" class="area" aria-label="시간에 따른 선량률 그래프"></canvas><p class="sub">가로는 발령 뒤 가상 시간, 세로는 선량률이에요. 색칠한 넓이가 받은 양 ${Dose.text(s.dose)}예요.</p></details>
-      <p>${esc(s.c.tip)} <small class="cite">출처: ${esc(s.c.tipSource)}</small></p>${App.risk(s.dose)}
+      <p>${esc(s.c.tip)} <small class="cite">출처: ${App.cites(s.c.tipSource)}</small></p>${App.risk(s.dose)}
       ${learned(s.c)}${lv.windShift ? `<p class="must">${esc(App.data.actions.windNote)}</p>` : ''}
       <div class="row"><button class="pill" id="pShare">결과 카드 만들기</button></div><p class="sub">${esc(App.data.actions.program)}</p>
       <div class="row hold"><button class="main" id="pNext">${next ? App.data.scenario.stages[ORDER[s.i + 1]].name + '으로 계속' : '실제 상황이라면'}</button><button class="pill" id="pAgain">다시 하기</button><button class="pill" id="pBack">처음으로</button></div>`);

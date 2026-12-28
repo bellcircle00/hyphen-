@@ -49,8 +49,8 @@
 
   /* ── 글 도구 ── */
   const D = () => App.data.learn;
-  /** 출처 목록: learn.json의 sources 이름이면 원문 주소와 확인한 날짜를, 아니면 글자 그대로 적는다 */
-  const src = (list, more) => `<p class="src">${more ? esc(more) + ' ' : ''}출처: ${list.map(k => D().sources[k] ? App.cite(D().sources[k]) : esc(k)).join(', ')}</p>`;
+  /** 출처 줄. list는 data/sources.json의 id */
+  const src = (list, more) => `<p class="src">${more ? esc(more) + ' ' : ''}출처: ${App.cites(list)}</p>`;
   /** 접어 두는 깊은 내용. 글(deep)과 그 뒤에 붙일 것(표, 출처)을 받는다 */
   const deep = (list, more) => App.deep([].concat(list || []).map(t => `<p>${esc(t)}</p>`).join('') + (more || ''));
   const facts = L => `<ul class="facts">${L.map(([b, t]) => `<li><b>${esc(b)}</b> ${esc(t)}</li>`).join('')}</ul>`;
@@ -115,9 +115,9 @@
         <p class="must">${esc(r.how)}</p>${deep(r.deep, `<p class="eq" id="aE"></p><p>앞 10분은 평상시(${r.low} µSv/h), 그다음은 바깥에 있었다고 놓았어요. 나머지는 벽 뒤(${r.after} µSv/h)에 있었어요.</p>`)}${src(r.source, r.note)}</section>
       <section><h2>익숙한 양과 견주어 보기</h2><p>${esc(c.lead)}${mine.length ? '' : ' ' + esc(c.mine)}</p>
         ${terms(['background'])}<p class="act">${esc(c.axis)}</p>${axis}
-        <ul class="log">${rows.map(q => { const p = pos(q.mSv), g = q.list.map(d => d.range).filter(Boolean), a = g.length ? pos(Math.min(...g.map(x => x[0]))) : 0, b = g.length ? pos(Math.max(...g.map(x => x[1]))) : 0, end = Math.max(p, b); return `<li class="${q.me ? 'me' : ''}"><div>${q.list.map(d => `<p>${esc(d.name)}<small>${d.me ? '게임용 가상 값' : esc(X.sources[d.source].short)}</small></p>`).join('')}</div><div class="track">${g.length ? `<em style="left:${a}%;width:${b - a}%"></em>` : ''}<i style="left:${p}%"></i><span class="${end > 50 ? 'in' : ''}" style="left:${end > 50 ? (g.length ? a : p) : end}%"><b>${value(q)}</b>${same(q) ? ` <small>${same(q)}</small>` : ''}</span></div></li>`; }).join('')}</ul>${axis}
+        <ul class="log">${rows.map(q => { const p = pos(q.mSv), g = q.list.map(d => d.range).filter(Boolean), a = g.length ? pos(Math.min(...g.map(x => x[0]))) : 0, b = g.length ? pos(Math.max(...g.map(x => x[1]))) : 0, end = Math.max(p, b); return `<li class="${q.me ? 'me' : ''}"><div>${q.list.map(d => `<p>${esc(d.name)}<small>${d.me ? '게임용 가상 값' : esc(App.from(d.source))}</small></p>`).join('')}</div><div class="track">${g.length ? `<em style="left:${a}%;width:${b - a}%"></em>` : ''}<i style="left:${p}%"></i><span class="${end > 50 ? 'in' : ''}" style="left:${end > 50 ? (g.length ? a : p) : end}%"><b>${value(q)}</b>${same(q) ? ` <small>${same(q)}</small>` : ''}</span></div></li>`; }).join('')}</ul>${axis}
         <p class="must">${esc(D().line)}</p><p>${esc(c.vary)}</p>
-        ${deep(c.deep, `<ul class="facts">${X.items.filter(d => d.unit !== 'Gy' && d.check).map(d => `<li><b>${esc(d.name)}</b> 다른 자료: ${esc(d.check)}</li>`).join('')}</ul>`)}<p class="src">출처: ${Object.values(X.sources).map(App.cite).join(', ')}</p></section>
+        ${deep(c.deep, `<ul class="facts">${X.items.filter(d => d.unit !== 'Gy' && d.check).map(d => `<li><b>${esc(d.name)}</b> 다른 자료: ${esc(d.check)}</li>`).join('')}</ul>${src(X.checkSource, '다른 자료의 값')}`)}${src([...new Set(X.items.map(d => d.source))])}</section>
       <section><h2>무엇으로 재나요?</h2><p>${esc(m.lead)}</p><div class="three">${m.list.map(x => `<div><h3>${esc(x.name)}</h3><p class="act">${esc(x.ask)}</p><p>${esc(x.text)}</p><p class="cite">단위: ${esc(x.unit)}<br>게임에서: ${esc(x.game)}</p></div>`).join('')}</div>${src(m.source)}</section>`;
     },
     run() {
@@ -142,7 +142,7 @@
       <section><h2>영향은 두 가지로 나누어 봐요</h2><div class="two"><div>${kind(k.random)}${plot('<path d="M34 122L95 101" stroke="#ff6a35" stroke-width="3" stroke-dasharray="5 6"/><path d="M95 101L248 48" stroke="#ff6a35" stroke-width="3"/>', '<text x="40" y="73">가려내기 어려운 구간</text>', '생길 확률')}<ul class="facts">${k.random.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
         <div>${kind(k.sure)}${plot('<path d="M34 122H120C160 122 176 40 248 28" fill="none" stroke="#ff6a35" stroke-width="3"/><path d="M120 16V122" stroke="#fff" stroke-dasharray="4 5"/>', '<text x="125" y="24">문턱</text>', '심한 정도')}<ul class="facts">${k.sure.list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div></div><p class="src">${esc(k.note)}</p>${deep(k.deep, terms(['stochastic', 'lnt']))}${src(k.source)}</section>
       <section><h2>암 위험은 얼마나 늘어날까요?</h2><p>${esc(r.lead.replace('{men}', R.life.men).replace('{women}', R.life.women))}</p><div class="wide"><table class="tbl"><thead><tr><th>받은 양</th><th>더해지는 암 위험(대략적인 추정)</th></tr></thead><tbody>${[['흉부 X선 1회', .1], ['일반인 연간 한도', 1], ['흉부 CT 1회', 6.6], ['암 위험 증가가 통계로 확인되는 최저 수준', 100]].map(([t, v]) => `<tr><td>${t} (${Dose.neat(v)})</td><td>${Dose.percent(Dose.risk(v * 1000, R.perSv))}</td></tr>`).join('')}</tbody></table></div><p>${esc(r.note)}</p><p class="must">${esc(D().line)}</p>${deep([], App.riskNote() + terms(['lnt']))}</section>
-      <section><h2>한꺼번에 아주 많이 받았을 때</h2><p>${esc(a.lead)}</p>${deep(a.deep, `<div class="wide"><table class="tbl"><thead><tr><th>나타나는 영향</th><th>한꺼번에 받은 양</th></tr></thead><tbody>${a.list.map(([t, v]) => `<tr><td>${esc(t)}</td><td>${esc(v)}</td></tr>`).join('')}${X.items.filter(x => x.unit === 'Gy').map(x => `<tr><td>${esc(x.name)}</td><td>약 ${x.mSv / 1000} Gy</td></tr>`).join('')}</tbody></table></div>${terms(['gy'])}${src(a.source.concat('마지막 두 줄은 강의자료 39쪽'), a.note)}`)}</section>`;
+      <section><h2>한꺼번에 아주 많이 받았을 때</h2><p>${esc(a.lead)}</p>${deep(a.deep, `<div class="wide"><table class="tbl"><thead><tr><th>나타나는 영향</th><th>한꺼번에 받은 양</th></tr></thead><tbody>${a.list.map(([t, v]) => `<tr><td>${esc(t)}</td><td>${esc(v)}</td></tr>`).join('')}${X.items.filter(x => x.unit === 'Gy').map(x => `<tr><td>${esc(x.name)}</td><td>약 ${x.mSv / 1000} Gy</td></tr>`).join('')}</tbody></table></div>${terms(['gy'])}${src(a.source, a.note)}`)}</section>`;
     },
     run() { const C = D().expose.cases; pick('eSeg', i => { const c = C[i]; $('eP').innerHTML = Learn.person(c.id); $('eD').textContent = c.dose; $('eC').textContent = c.check; $('eG').className = /^반응 있음/.test(c.check) ? 'hit' : c.id === 'clean' ? 'ok' : ''; $('eT').textContent = c.text; $('eL').textContent = c.leave; }); }
   };
@@ -201,7 +201,7 @@
         <div class="powerbox">${POWER}<div class="read" role="status"><b id="pA"></b><p id="pT"></p><div class="row"><button type="button" class="pill" id="pN">다음 단계</button></div></div></div><p class="src">${esc(p.legend)} ${esc(p.note)}</p>${deep(p.deep)}${src(p.source)}</section>
       <section><h2>훈련에 나오는 발전소의 지도</h2><p>상황 훈련의 '평상시 견학'에서 직접 걸어 볼 수 있어요.</p>
         <div class="plant"><canvas id="cvP" width="1360" height="1200" aria-label="가상 발전소 지도: 바다 쪽에 터빈건물, 그 남쪽에 격납건물을 감싼 보조건물, 두 호기 사이에 복합건물"></canvas><ul class="facts">${site.map(x => `<li><b>${esc(x.name)}</b> ${esc(x.text)}</li>`).join('')}</ul></div>
-        ${App.deep(`<ul class="facts">${site.map(x => `<li><b>${esc(x.name)}</b> ${esc(x.more || '')}<small>출처: ${esc(x.source)}</small></li>`).join('')}</ul>`)}
+        ${App.deep(`<ul class="facts">${site.map(x => `<li><b>${esc(x.name)}</b> ${esc(x.more || '')}<small>출처: ${App.cites(x.source)}</small></li>`).join('')}</ul>`)}
         <p class="src">공개된 원자로(APR1400) 자료의 배치를 단순하게 만든 가상 부지예요. 특정 발전소의 도면이 아니에요. ${esc(L.text)} <a href="${esc(L.url)}" target="_blank" rel="noopener">${esc(L.name)}</a></p></section>
       <section><h2>안전 설비는 왜 여러 개일까요?</h2><p>${esc(g.lead)}</p><div class="two"><div><h3>방사성물질을 가두는 다섯 겹</h3><svg class="onion" viewBox="0 0 240 200" role="img" aria-label="연료 알갱이부터 격납건물 바깥벽까지 다섯 겹의 방벽">${[92, 76, 58, 40, 22].map((r, i) => `<circle cx="120" cy="100" r="${r}" fill="${['#2b353a', '#3a474e', '#4a5a62', '#7b5a45', '#ff6a35'][i]}" stroke="#dbe3e6" stroke-width="2"/><text x="120" y="${100 - r + (i === 4 ? 27 : 13)}">${5 - i}</text>`).join('')}</svg><ol class="steps">${g.layers.map(([, n, t]) => `<li><b>${esc(n)}</b>${esc(t)}</li>`).join('')}</ol></div>
         <div><h3>설비를 두는 방법 세 가지</h3>${facts(g.list)}<h3 style="margin-top:26px">후쿠시마 사고에서 배운 것</h3><p>${esc(g.case)}</p><p>${esc(g.bomb)}</p></div></div>${deep(g.deep, terms(['decayheat']))}${src(g.source)}</section>`;
@@ -213,7 +213,7 @@
   TAB.act = {
     html() {
       const A = App.data.actions, S = App.data.scenario.stages, m = D().move, G = D().stage;
-      return `<section><h2>비상 단계마다 할 일이 달라요</h2><p>${esc(G.note)}</p><div class="three">${Game.SCORED.map(id => `<div><h3 class="c-${id}">${S[id].name}</h3><p>${esc(A.actions[id].range)}</p><p class="act">${esc(A.actions[id].text)}</p></div>`).join('')}</div>${deep(G.deep)}<p class="src">출처: ${App.cite(A.sources.dobong)}, ${App.cite(D().sources.law3)}</p></section>
+      return `<section><h2>비상 단계마다 할 일이 달라요</h2><p>${esc(G.note)}</p><div class="three">${Game.SCORED.map(id => `<div><h3 class="c-${id}">${S[id].name}</h3><p>${esc(A.actions[id].range)}</p><p class="act">${esc(A.actions[id].text)}</p></div>`).join('')}</div>${deep(G.deep)}<p class="src">출처: ${App.cites(['dobong', 'law-stage', 'khnp-emergency'])}</p></section>
       <section><h2>있는 곳에 따라 달라요</h2><div class="wide"><table class="tbl"><thead><tr><th>있는 곳</th><th>하는 일</th><th>덧붙임</th></tr></thead><tbody>${D().who.map(r => `<tr>${r.map((t, i) => i ? `<td>${esc(t)}</td>` : `<th scope="row">${esc(t)}</th>`).join('')}</tr>`).join('')}</tbody></table></div></section>
       <section><h2>옥내대피와 대피</h2><p>${esc(m.lead)}</p><div class="two">${m.list.map(x => `<div><h3>${esc(x.name)}</h3><p>${esc(x.text)}</p></div>`).join('')}</div><p class="must">${esc(m.note)}</p>${deep(m.deep)}${src(m.source)}</section>
       <section><h2>상황별 행동요령</h2>${[['실내로 대피하라는 안내를 받았을 때', 'window'], ['집이 멀 때', 'outside'], ['집에 들어왔을 때', 'wash'], ['대피하라는 안내를 받았을 때', 'leave'], ['가족이 학교에 있을 때', 'school'], ['가족의 안부가 궁금할 때', 'meet'], ['구호소에 도착했을 때', 'scan'], ['검사에서 오염이 나왔을 때', 'found'], ['대피소에서 받는 도움', 'shelter']].map(([t, k]) => `<h3 class="sm">${t}</h3>${App.quote(k)}`).join('')}</section>

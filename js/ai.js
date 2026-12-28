@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id), SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   /** 글을 화면에 넣기 전에 다듬는다: 2-out-of-4는 줄 끝에서 끊기지 않게 묶고, 10⁶ 같은 거듭제곱은 글꼴에 상관없이 같은 크기로 보이게 한다 */
   const esc = s => App.esc(s).replace(/2-out-of-4/g, '<span class="nw">2-out-of-4</span>').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => `<sup>${[...m].map(c => SUP.indexOf(c)).join('')}</sup>`);
-  const src = (list, more) => `<p class="src">${more ? esc(more) + ' ' : ''}출처: ${list.map(esc).join(', ')}</p>`;
+  const src = (list, more) => `<p class="src">${more ? esc(more) + ' ' : ''}출처: ${App.cites(list)}</p>`;
   /** 절의 머리: 제목, 일반인용 결론 한 줄, 쉬운 설명 */
   const head = d => `<h2>${esc(d.title)}</h2><p class="first">${esc(d.first)}</p><p>${esc(d.lead)}</p>`;
   /** 접어 두는 수업 내용: 설명(d.deep), 용어 단추, 나머지(표, 식, 학습 방법) */

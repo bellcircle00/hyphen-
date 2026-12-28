@@ -3,8 +3,8 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), data = f => require('../data/' + f + '.json');
 /* 접혀 있거나 화면에 글로 나오지 않는 자리. aipage의 이름들은 js/ai.js가 deep() 안에 넣는 것이다 */
-const HIDE = /^(_.*|deep|deepSource|more|source|sources|factSource|leadSource|tipSource|url|id|check|checked|alt|eq)$/;
-const FOLD = { aipage: /^(how|table|shift|knobs|safety|talk|why|compare|spread|score|formula|names|signals|constants)$/, doses: /^(risk)$/, learn: /^(concrete)$/, scenario: /^(radio|calls|wind|rerouted)$/, terms: /^$/, intro: /^$/, site: /^(labels)$/, quiz: /^(survey)$/ };
+const HIDE = /^(_.*|deep|deepSource|more|source|factSource|leadSource|tipSource|url|id|check|checked|alt|eq)$/;
+const FOLD = { aipage: /^(how|table|shift|knobs|safety|talk|why|compare|spread|score|formula|names|signals|constants)$/, doses: /^(risk)$/, learn: /^(concrete)$/, scenario: /^(radio|calls|wind|rerouted)$/, terms: /^$/, intro: /^$/, site: /^(labels)$/, quiz: /^(survey)$/, sources: /^(org|title|short|topic|year|lang)$/ };
 /** 바로 보이는 글을 [자리, 문장]으로 모은다 */
 function shown(name) {
   const out = [], see = (o, at) => { if (typeof o === 'string') { if (/[가-힣]/.test(o)) for (const q of o.replace(/([.!?]["'”’)]*)\s+/g, '$1\n').split('\n')) out.push([at, q]); } else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (!HIDE.test(k) && !FOLD[name].test(k) && !(o.part || o.ai)) see(v, at + '.' + k); };
@@ -18,7 +18,7 @@ test('기본 화면의 문장은 50자까지다', () => {
   let n = 0; for (const f of FILES) for (const [at, q] of shown(f)) { n++; if (!GIVEN.includes(q)) assert.ok([...q].length <= 50, `${at}: ${[...q].length}자 ${q}`); } console.log('기본 화면의 글', n + '문장'); assert.ok(n > 500);
 });
 test("기본 화면의 문장은 '~요'로 끝난다", () => {
-  for (const f of FILES) for (const [at, q] of shown(f)) assert.doesNotMatch(q, /[가-힣]다\.?$/, at);
+  for (const f of [...FILES, 'sources']) for (const [at, q] of shown(f)) assert.doesNotMatch(q, /[가-힣]다\.?$/, at);
   for (const f of ['pages', 'learn', 'ai', 'game', 'hud', 'cards', 'share', 'app']) { const code = read(`js/${f}.js`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;}])\/\/ .*$/gm, '$1'); assert.doesNotMatch(code, /[가-힣]다\.[ <'`"\\]/, f); }
 });
 test('식과 그리스 문자는 접어 둔 곳에만 있다', () => {
@@ -27,7 +27,7 @@ test('식과 그리스 문자는 접어 둔 곳에만 있다', () => {
 test('더 자세히: 앱 전체가 같은 접는 칸을 쓰고, 지운 것이 아니라 접어 둔 것이다', () => {
   assert.match(read('js/app.js'), /App\.deep = .*더 자세히 <small>\(원자력공학과 수업 내용\)/); assert.match(read('js/learn.js'), /App\.deep\(/); assert.match(read('js/pages.js'), /App\.deep\(/);
   const learn = data('learn'), n = JSON.stringify(learn).match(/"deep":\[/g).length; assert.ok(n >= 12, n); for (const k of ['units', 'rate', 'decide', 'twoKinds', 'acute', 'shelter', 'power', 'guard']) assert.ok(learn[k].deep.length, k);
-  const P = data('aipage'); for (const k of ['trip', 'decay', 'diag', 'plume', 'reactor']) { assert.ok(P[k].deep.length, k); assert.match(P[k].source.join(), /강의자료 \d+주차/, k); }
+  const P = data('aipage'); for (const k of ['trip', 'decay', 'diag', 'plume', 'reactor']) { assert.ok(P[k].deep.length, k); assert.match(P[k].source.join(), /class-ai:\d+주차/, k); }
 });
 test("'더 알아보기: 원자력과 AI'는 메뉴의 끝에 있고, 퀴즈와 바람 화면에 섞이지 않는다", () => {
   const html = read('index.html'), nav = html.match(/<nav>(.*?)<\/nav>/)[1], go = html.match(/<div class="go">(.*?)<\/div>/)[1];
