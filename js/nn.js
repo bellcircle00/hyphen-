@@ -101,6 +101,7 @@
     if (net.norm) for (const key of ['sub', 'div']) if (![1, size(net.input)].includes(net.norm[key].length)) stop(`norm.${key}의 개수가 입력 수와 다르다`);
     if (net.range) for (const key of ['min', 'max']) if (net.range[key].length !== size(net.input)) stop(`range.${key}의 개수가 입력 수와 다르다`);
     if (net.familiar) { const n = size(net.input); if (!(net.familiar.limit > 0) || !net.familiar.groups.every(g => g.mean.length === n && g.inv.length === n * n)) stop('familiar의 개수가 입력 수와 다르다'); }
+    if (json.monitor) net.monitor = load(json.monitor); // 감시기가 입력을 그대로 보지 않고 따로 뽑은 특징을 볼 때(CNN). 층이 없는 작은 모델 꼴로 범위와 무리만 적는다
     let shape = json.input;
     json.layers.forEach((L, i) => {
       const kind = LAYER[L.type]; if (!kind) stop(`${i + 1}번째 층 '${L.type}'은 모르는 종류다`);

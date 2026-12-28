@@ -189,6 +189,78 @@
     }
   };
 
+  /* ── ④ 연기 지도에서 방향 읽기: CNN. '바람과 대피' 화면(#wind)의 끝에 들어간다 ── */
+  /** 감시기가 보는 지도의 모양 9가지. ml/plume_cnn.py의 outline과 같은 계산이다:
+      신호의 합, 신호가 잡힌 칸 수, 신호의 가운데(가로, 세로), 퍼진 정도(가로, 세로, 비스듬히), 가장 진한 곳(가로, 세로) */
+  AI.outline = map => {
+    const n = Math.sqrt(map.length), mean = (w, f) => { let s = 0, t = 0; w.forEach((v, i) => { s += v; t += v * f(i % n - (n - 1) / 2, Math.floor(i / n) - (n - 1) / 2); }); return s ? t / s : 0; };
+    const cx = mean(map, x => x), cy = mean(map, (x, y) => y), strong = map.map(v => v ** 4); // 네제곱을 무게로 쓰면 진한 칸이 거의 전부를 차지한다
+    return [map.reduce((a, v) => a + v, 0), map.filter(v => v > 0).length, cx, cy, mean(map, x => (x - cx) ** 2), mean(map, (x, y) => (y - cy) ** 2), mean(map, (x, y) => (x - cx) * (y - cy)), mean(strong, x => x), mean(strong, (x, y) => y)];
+  };
+  /** 바람 조절(o: from 불어오는 쪽, u 풍속, cls 안정도)과 장면으로 방출 목록을 만든다. 장면의 at은 방출 지점 [동쪽, 남쪽] km, q는 방출률 */
+  AI.sources = (o, scene) => scene.at.map(([x, y]) => ({ Q: scene.q, u: o.u, H: 50, cls: o.cls, toDeg: (o.from + 90) % 360, x: x * 1000, y: y * 1000 }));
+  /** 연기가 흘러가는 쪽의 번호(0 = 동, 1 = 남동 … 7 = 북동) */
+  AI.toward = o => Math.round((o.from + 90) % 360 / 45) % 8;
+  /** 센서 지도 하나를 읽는다. steps 층마다의 출력, lit 신호가 잡힌 칸 수, on 감시기 */
+  AI.readMap = (net, map) => {
+    const steps = NN.trace(net, map), p = Array.from(steps[steps.length - 1].data), f = AI.outline(map), m = net.monitor, out = NN.outside(m, f), far = NN.distance(m, f);
+    return { steps, p, k: top(p), lit: f[1], few: f[1] < m.range.min[1], far, on: out.length > 0 || far > m.familiar.limit };
+  };
+
+  /** 숫자 한 장을 작은 캔버스에 한 칸 = 한 점으로 그린다. 크기는 CSS가 늘린다 */
+  const paint = (cv, data, from, color) => { const n = cv.width, g = cv.getContext('2d'), im = g.createImageData(n, n); for (let i = 0; i < n * n; i++) im.data.set([...color(data[from + i]), 255], i * 4); g.putImageData(im, 0, 0); };
+  const DARK = [27, 39, 45], LIGHT = [240, 246, 248], glow = t => DARK.map((v, i) => v + (LIGHT[i] - v) * t); // 특징 지도의 색: 어두움(반응 없음) → 밝음(크게 반응)
+  /** 여덟 방향 나침반. 꽃잎의 길이가 확률이다. 위가 북쪽 */
+  const compass = (p, k, ways) => `<svg viewBox="-125 -118 250 236" role="img" aria-label="${ways.map((w, i) => `${w} ${share(p[i])}`).join(', ')}"><circle r="84" class="rim"/>${p.map((v, i) => { const a = i * 45, r = 8 + 76 * v, t = a * Math.PI / 180, x = Math.cos(t) * 101, y = Math.sin(t) * 101; return `<g class="${i === k ? 'top' : ''}"><path d="M0 0L${r} ${-r * .24}Q${r * 1.06} 0 ${r} ${r * .24}Z" transform="rotate(${a})"/><text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}">${ways[i]}</text></g>`; }).join('')}</svg>`;
+
+  AI.wind = {
+    html(d) {
+      const canvas = (n, k, what) => Array.from({ length: k }, (_, i) => `<canvas width="${n}" height="${n}" role="img" aria-label="${what} ${i + 1}"></canvas>`).join(''), head = i => `<h3><small>${i + 1}</small> ${esc(d.steps[i].title)}</h3>`, say = i => `<p class="src">${esc(d.steps[i].text)}</p>`;
+      const K = d.knobs, H = d.shift;
+      return `<section id="aiPlume"><h2>${esc(d.title)}</h2><p>${esc(d.lead)}</p><p class="terms">${d.terms.map(k => App.term(k)).join('')}</p>
+        <div class="seg pick" id="wScene" role="group" aria-label="장면 고르기">${d.scenes.map((s, i) => `<button type="button" data-i="${i}">${esc(s.name)}</button>`).join('')}</div>
+        <p class="scene" id="wText"></p>
+        <div class="turn"><label><span>${esc(d.turn)} <output id="wFrom"></output></span><input type="range" id="wR" min="0" max="355" step="5"></label><button type="button" class="pill small" id="wAgain">${esc(d.again)}</button></div>
+        <div class="cnn"><div>${head(0)}<div class="map" id="wIn">${canvas(16, 1, '입력 지도')}</div>${say(0)}</div>
+          <div>${head(1)}<div class="maps" id="wF">${canvas(14, 8, '첫 층 특징 지도')}</div>${say(1)}${head(2)}<div class="maps" id="wS">${canvas(7, 8, '줄인 지도')}</div>${say(2)}</div>
+          <div>${head(3)}<div class="rose" id="wP"></div><p id="wSay"><b></b> <span></span></p>${guard('wG')}<p id="wWarn"></p>${say(3)}</div></div>
+        <div class="after" id="wAfter" role="status"></div>
+        <p class="end" id="wScore"></p>
+        <h3 class="sm">${esc(K.title)}</h3><table class="tbl num"><thead><tr>${K.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${K.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table><p id="wKnob"></p>
+        <h3 class="sm">${esc(H.title)}</h3><table class="tbl num"><thead><tr>${H.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody id="wShift"></tbody></table><p class="src">${esc(H.note)}</p><div id="wWhy"></div>
+        <details class="fold"><summary>${esc(d.how.q)}</summary><p id="wHow"></p></details>
+        <p class="end"><b>${esc(d.end)}</b></p>${src(d.source, d.note)}</section>`;
+    },
+    /** o는 화면의 바람 조절({ from, u, cls }), name(from)은 풍향의 이름, turned는 여기서 풍향을 돌렸을 때 부를 함수. 다시 그리는 함수를 돌려준다 */
+    async run(d, o, name, turned) {
+      let net; try { net = await AI.net('plume'); } catch (e) { if ($('wWarn')) $('wWarn').textContent = App.data.aipage.guard.fail; return null; }
+      if (!$('aiPlume')) return null;
+      const m = net.meta, n = v => v.toLocaleString('en-US'), pc = v => (v * 100).toFixed(1), buttons = [...$('wScene').children], C = m.caught, far = C.far[3], K = NN.count(net), H = { ...m.shift, once: m.once.shift };
+      const got = { fn: n(far.n), fw: n(far.wrong), fc: n(far.caught), fm: n(far.missedWrong), en: n(C.faint.n), ew: n(C.faint.wrong), ec: n(C.faint.caught), tn: n(C.two.n), tw: n(C.two.wrong), tc: n(C.two.caught), tm: n(C.two.missedWrong) };
+      const input = $('wIn').querySelector('canvas'), first = [...$('wF').children], small = [...$('wS').children]; let scene = 0, seed = 1;
+      const draw = () => {
+        const S = d.scenes[scene], r = AI.readMap(net, Plume.sense(Plume.grid(AI.sources(o, S)), Plume.random(seed))), real = AI.toward(o), [low, high] = m.train.speed, fast = o.u < low || o.u > high, on = r.on || fast;
+        buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === scene)); $('wText').textContent = S.text; $('wR').value = o.from; $('wFrom').textContent = name(o.from); $('wR').setAttribute('aria-valuetext', name(o.from));
+        paint(input, r.steps[0].data, 0, v => v > 0 ? Dose.ramp(v) : DARK);
+        $('wIn').querySelectorAll('i').forEach(e => e.remove()); $('wIn').insertAdjacentHTML('beforeend', S.at.map(([x, y]) => `<i style="left:${50 + x * 25}%;top:${50 + y * 25}%"></i>`).join('')); // 지도의 폭 4 km = 100%
+        const max = Math.max(...r.steps[2].data) || 1; // 특징 지도 8장은 같은 색 눈금을 쓴다. steps: 0 입력, 1 돋보기, 2 꺾기, 3 줄이기
+        first.forEach((c, i) => paint(c, r.steps[2].data, i * 196, v => glow(v / max))); small.forEach((c, i) => paint(c, r.steps[3].data, i * 49, v => glow(v / max)));
+        $('wP').innerHTML = compass(r.p, r.k, d.ways); $('wSay').querySelector('b').textContent = `${fill(d.say, { way: d.ways[r.k] })} ${share(r.p[r.k])}`; $('wSay').querySelector('span').textContent = `${fill(d.real, { way: d.ways[real] })} ${r.k === real ? d.right : d.wrong}`;
+        watch('wG', on, [$('wP'), $('wSay').querySelector('b')]);
+        $('wWarn').textContent = r.few ? fill(d.few, { n: r.lit, least: net.monitor.range.min[1] }) : r.on ? d.odd : fast ? fill(d.speed, { u: o.u, low, high }) : d.near;
+        $('wAfter').innerHTML = S.after ? `<p>${esc(fill(S.after, got))}</p>` : '';
+      };
+      $('wScene').onclick = e => { const b = e.target.closest('button'); if (b) { scene = +b.dataset.i; draw(); } };
+      $('wAgain').onclick = () => { seed++; draw(); }; $('wR').oninput = e => { o.from = +e.target.value; turned(); };
+      $('wShift').innerHTML = Object.entries(d.shift.rows).map(([k, t]) => `<tr><td>${esc(t)}</td>${H[k].map(v => `<td>${pc(v)}%</td>`).join('')}</tr>`).join('');
+      $('wWhy').innerHTML = d.shift.text.map(t => `<p>${esc(fill(t, { c3: pc(H.cnn[3]), f3: pc(H.flat[3]), o3: pc(H.once[3]), cw: pc(H.cnnWide[3]), fw: pc(H.flatWide[3]) }))}</p>`).join('');
+      $('wKnob').textContent = fill(d.knobs.text, { flat: n(m.flat.params), cnn: n(K.total) });
+      $('wScore').textContent = fill(d.score, { n: n(m.test.n), acc: pc(m.test.acc), miss: C.near.wrong, side: m.test.side[1], quiet: C.near.missedWrong });
+      $('wHow').textContent = fill(d.how.a, { skipped: m.train.skipped, train: n(m.train.n), valid: n(m.valid.n), test: n(m.test.n), knobs: `${K.parts.map(p => `(${p.text})`).join(' + ')} = ${n(K.total)}`, rate: m.train.rate, stopped: m.train.stopped, best: m.train.best, false: C.near.caught });
+      return draw;
+    }
+  };
+
   /* ── 화면: 절을 차례로 쌓는다 ── */
   if (root.Pages) root.Pages.ai = () => {
     const d = App.data.aipage;

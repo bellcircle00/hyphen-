@@ -75,7 +75,7 @@ test('시간 적기: 강의와 같은 2.8시간, 1.2일, 11.6일', () => {
 
 test('웹이 읽는 가중치는 모두 합쳐 100 KB를 넘지 않고, 실제로 잰 성능이 적혀 있다', () => {
   const dir = path.join(__dirname, '../data/ai'), list = fs.readdirSync(dir); let sum = 0;
-  for (const f of list) { const p = path.join(dir, f), j = JSON.parse(fs.readFileSync(p, 'utf8')); sum += fs.statSync(p).size; assert.ok(j.range && j.meta.valid && j.meta.test && j.meta.date, f); assert.equal(NN.count(NN.load(j)).total, j.meta.params); }
+  for (const f of list) { const p = path.join(dir, f), j = JSON.parse(fs.readFileSync(p, 'utf8')); sum += fs.statSync(p).size; assert.ok((j.range || j.monitor) && j.meta.valid && j.meta.test && j.meta.date, f); assert.equal(NN.count(NN.load(j)).total, j.meta.params); }
   assert.ok(sum <= 100 * 1000, sum); assert.match(P.guard.out, /학습 범위 밖 — AI 출력을 믿지 마세요/);
 });
 
@@ -126,4 +126,58 @@ test('사고 진단의 글: 토론 질문 셋, 비상 단계는 AI가 정하지 
   const w = gj.meta.watch, js = file('js/ai.js'), all = JSON.stringify(G); assert.equal(G.talk.list.length, 3); assert.match(G.talk.list[0], /“LOCA 90 %”/); assert.match(G.talk.list[1], /−28 %/); assert.match(G.talk.list[2], /보조로 둘 것인가/); assert.equal(G.talk.end, '비상 단계는 정해진 기준과 절차로 발령하며, 이 AI가 정하지 않는다.');
   for (const q of new Set(all.match(/\{[a-z]+\}/g))) assert.ok(new RegExp(`\\b${q.slice(1, -1)}\\b ?[:,}]`).test(js), q); // 글의 빈칸은 모두 js/ai.js가 채운다
   assert.ok(w.still.missedSizeMax <= .3, '놓친 것은 모두 작은 사고라는 글'); assert.ok(w.unseen.as[0] === w.unseen.n && w.odd.wrong >= w.odd.missedWrong && w.falseCount === Math.round(w.falseAlarm * gj.meta.test.n)); assert.doesNotMatch(all, /안전하다|위험하다/);
+});
+
+/* ── CNN: 연기 지도에서 방향 읽기 ── */
+const Plume = require('../js/plume.js'), W = P.plume, wj = require('../data/ai/plume.json'), wnet = NN.load(wj), CLS = 'ABCDEF';
+const read = (o, scene, seed) => AI.readMap(wnet, Plume.sense(Plume.grid(AI.sources(o, scene)), Plume.random(seed)));
+
+test('CNN: 파이썬과 확률, 감시기의 거리와 켜짐이 같다(지도 16장)', () => {
+  const rows = require('../ml/out/plume_check.json').rows; assert.equal(rows.length, 16);
+  rows.forEach((r, i) => { const a = AI.readMap(wnet, r.map); a.p.forEach((v, k) => assert.ok(Math.abs(v - r.p[k]) <= 1e-4, `${i}번 ${W.ways[k]}: ${v} ≠ ${r.p[k]}`)); assert.ok(Math.abs(a.far - r.far) <= 1e-3 * Math.max(1, r.far), `${i}번 거리: ${a.far} ≠ ${r.far}`); assert.equal(a.on, r.on, i + '번 감시기'); });
+  assert.ok(rows.some(r => r.on) && rows.some(r => !r.on));
+});
+
+test('센서 지도: 칸의 자리와 방향이 맞고, 잡음과 빠진 센서, 눈금이 설명과 같다', () => {
+  const one = (toDeg, more = {}) => Plume.grid([{ Q: 1, u: 3, H: 50, cls: 'D', toDeg, x: 0, y: 0, ...more }]), at = (m, r, c) => m[r * 16 + c], sum = a => a.reduce((x, y) => x + y, 0), east = one(0), south = one(90);
+  for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) { assert.ok(Math.abs(at(east, r, c) - at(south, c, 15 - r)) < 1e-9); assert.ok(Math.abs(at(east, r, c) - at(east, 15 - r, c)) < 1e-9); if (c < 8) assert.equal(at(east, r, c), 0); } // 동풍의 반대쪽만 진하고, 90° 돌리면 지도도 90° 돈다
+  // 한 칸의 값은 그 칸 안의 평균이다: 훨씬 촘촘하게 다시 잰 평균과 견준다
+  let s = 0; for (let a = 0; a < 200; a++) for (let b = 0; b < 200; b++) s += Plume.conc({ Q: 1, u: 3, H: 50, cls: 'D' }, 1000 + (a + .5) * 1.25, (b + .5) * 1.25); assert.ok(Math.abs(at(east, 8, 12) / (s / 40000 / Plume.REF * 100) - 1) < .02);
+  const moved = one(0, { x: 250, y: 500 }); assert.ok(Math.abs(at(moved, 10, 12) - at(east, 8, 11)) < 1e-9); const both = Plume.grid([{ Q: 1, u: 3, H: 50, cls: 'D', toDeg: 0, x: 0, y: 0 }, { Q: 1, u: 3, H: 50, cls: 'D', toDeg: 90, x: 0, y: 0 }]); assert.ok(both.every((v, i) => Math.abs(v - east[i] - south[i]) < 1e-9));
+  assert.ok(Math.abs(Plume.peak({ Q: 1, u: 1, H: 50, cls: 'D' }, 5000).c / Plume.REF - 1) < 1e-12); // 화면의 상대 농도와 같은 기준
+  const flat = Plume.sense(new Array(20000).fill(2), Plume.random(5)), on = flat.filter(v => v > 0), back = on.map(v => 10 ** (Math.log10(.05) + v * (Math.log10(100) - Math.log10(.05)))); assert.ok(Math.abs(1 - on.length / flat.length - .1) < .01); assert.ok(Math.min(...back) >= 1.6 - 1e-9 && Math.max(...back) <= 2.4 + 1e-9 && Math.min(...back) < 1.61 && Math.max(...back) > 2.39 && Math.abs(sum(back) / back.length - 2) < .02);
+  assert.deepEqual(Plume.sense([0, .03, 1e6], () => .5), [0, 0, 1]); assert.deepEqual(Plume.sense([5, 5], Plume.random(1)), Plume.sense([5, 5], Plume.random(1)));
+});
+
+test('CNN: 풍향의 이름과 정답 방향이 맞는다(북서풍은 남동쪽으로)', () => {
+  const to = from => W.ways[AI.toward({ from })]; assert.deepEqual([315, 0, 90, 180, 270, 45, 355, 20, 25].map(to), ['남동', '남', '서', '북', '동', '남서', '남', '남', '남서']);
+  for (let from = 0; from < 360; from += 5) { const [s] = AI.sources({ from, u: 3, cls: 'D' }, W.scenes[0]), m = AI.outline(Array.from(Plume.grid([s]))), deg = (Math.atan2(m[3], m[2]) * 180 / Math.PI + 360) % 360, d = Math.abs(deg - (from + 90) % 360); assert.ok(Math.min(d, 360 - d) < 6, `${from}°: ${deg}`); } // 지도에서 연기가 놓인 쪽과도 맞는다
+});
+
+test('CNN의 성능: 웹에서 새로 만든 지도로 재어도 적어 둔 값과 비슷하고, 한 번에 50 ms가 안 걸린다', () => {
+  const r = Plume.random(77), f = (a, b) => a + (b - a) * r(), m = wj.meta, N = 1500; let hit = 0, alarm = 0, n = 0, ms = 0;
+  while (n < N) {
+    const deg = 5 * Math.floor(r() * 72), map = Plume.sense(Plume.grid([{ Q: 1, u: f(1, 8), H: f(30, 100), cls: CLS[Math.floor(r() * 6)], toDeg: deg, x: f(-250, 250), y: f(-250, 250) }]), r); if (map.filter(v => v > 0).length < 3) continue;
+    const t = performance.now(), a = AI.readMap(wnet, map); ms += performance.now() - t; n++; hit += a.k === Math.round(deg / 45) % 8; alarm += a.on; assert.ok(Math.abs(a.p.reduce((x, y) => x + y, 0) - 1) < 1e-12);
+  }
+  console.log(`새 지도 ${N}장: 정확도 ${(100 * hit / N).toFixed(1)}%, 감시기 ${(100 * alarm / N).toFixed(1)}%, 한 장 ${(ms / N).toFixed(2)} ms`);
+  assert.ok(Math.abs(hit / N - m.test.acc) < .025); assert.ok(alarm / N < .03); assert.ok(ms / N < 50);
+  assert.equal(m.test.side.reduce((a, b) => a + b, 0), m.test.n); assert.ok(Math.abs(m.test.side[0] / m.test.n - m.test.acc) < 1e-4); assert.equal(m.caught.near.wrong, m.test.n - m.test.side[0]); assert.deepEqual([m.train.n, m.valid.n, m.test.n], [5600, 1200, 1200]); assert.equal(m.train.stopped - m.train.best, 20);
+});
+
+test('CNN의 장면: 배운 조건은 맞히고, 거의 없음과 두 곳은 감시기가 켜진다(풍향 72 × 풍속 3 × 안정도 6)', () => {
+  const rate = W.scenes.map(S => { let n = 0, on = 0, ok = 0; for (const cls of CLS) for (const u of [1, 3, 8]) for (let from = 0; from < 360; from += 5) { const o = { from, u, cls }, a = read(o, S, 1); n++; on += a.on; ok += a.k === AI.toward(o); } return { on: on / n, ok: ok / n }; });
+  console.log('장면마다 감시기가 켜진 비율과 맞힌 비율', rate.map(r => `${(100 * r.on).toFixed(1)}%·${(100 * r.ok).toFixed(1)}%`).join(' / '));
+  assert.ok(rate[0].on < .02 && rate[0].ok > .93); assert.ok(rate[1].on > .75 && rate[1].ok < .5); assert.equal(rate[2].on, 1); assert.ok(rate[3].on > .98);
+  const first = W.scenes.map(S => read({ from: 315, u: 3, cls: 'D' }, S, 1)); assert.deepEqual(first.map(a => a.on), [false, true, true, true]); assert.equal(W.ways[first[0].k], '남동'); assert.ok(first[2].few && !first[0].few); // 화면을 처음 열었을 때의 바람
+  assert.ok(first[0].steps.length === 10 && String(first[0].steps[2].shape) === '8,14,14' && String(first[0].steps[3].shape) === '8,7,7'); // 화면이 그리는 특징 지도의 크기
+});
+
+test('CNN의 글: 손잡이 계산, 이동 실험의 설명이 잰 값과 맞고, 방재요원 안내로 끝난다', () => {
+  const m = wj.meta, k = NN.count(wnet), H = m.shift, js = file('js/ai.js'), all = JSON.stringify(W); assert.deepEqual([k.parts.map(p => p.n), k.total, m.flat.params], [[80, 1168, 520], 1768, 256 * 32 + 32 + 32 * 8 + 8]);
+  for (const [, a, b] of W.knobs.rows) for (const t of [a, b]) { const [l, r] = t.split(' = '); assert.equal(Function('return ' + l.replace(/×/g, '*'))(), +r.replace(',', ''), t); } assert.equal(NN.count(NN.load({ input: [1, 28, 28], layers: [{ type: 'conv2d', in: 1, out: 32, k: 3, w: new Array(288).fill(0), b: new Array(32).fill(0) }] })).total, 320);
+  assert.ok(H.flat[3] - H.cnn[3] > .05, '펴서 넣은 신경망이 덜 떨어졌다는 글'); assert.ok(H.cnn[0] - H.cnn[3] > H.flat[0] - H.flat[3]); assert.ok(Math.abs(m.once.shift[3] - H.flat[3]) < .03, '줄이기를 한 번만 하면 비슷하다는 글'); assert.ok(Math.min(H.cnnWide[3], H.flatWide[3]) > .8); assert.ok(m.seeds.cnn.every((v, i) => v < m.seeds.flat[i]) && m.seeds.cnnFar.every((v, i) => v < m.seeds.flatFar[i]), '씨앗을 바꿔도 같은 순서');
+  assert.ok(m.caught.faint.caught === m.caught.faint.n && m.caught.two.caught / m.caught.two.n > .8); assert.equal(H.n[3], m.caught.far[3].n); assert.ok(Math.abs(1 - m.caught.far[3].wrong / H.n[3] - H.cnn[3]) < 1e-4);
+  assert.equal(W.end, 'AI가 바람 방향을 짐작해도, 대피 방향과 시점은 지자체 방재요원의 안내를 따른다.'); for (const q of new Set(all.match(/\{[a-z0-9]+\}/g))) assert.ok(new RegExp(`\\b${q.slice(1, -1)}\\b ?[:,}]`).test(js), q); assert.doesNotMatch(all, /안전하다|위험하다/);
+  for (const t of W.terms) assert.ok(terms[t].source || terms[t].text, t); for (const t of ['conv', 'pool']) assert.match(terms[t].source, /13주차/); assert.match(js, /AI\.wind[\s\S]*guard\('wG'\)/); assert.match(file('js/pages.js'), /AI\.wind\.html[\s\S]*AI\.wind\.run/);
 });

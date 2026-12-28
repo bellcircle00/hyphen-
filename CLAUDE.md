@@ -30,8 +30,8 @@
 | `models/` | 사람 겉모양·뼈대·동작(`people.json`)과 그림. 점프 동작은 CMU Motion Capture Database, 나머지는 Microsoft Rocketbox, MIT |
 | `data/actions.json`, `data/doses.json`, `data/terms.json`, `data/quiz.json` | 행동요령과 안내 받는 곳·반드시 보이는 안내문(`program`, `windNote`), 선량 비교, 용어 풀이, 퀴즈·설문 |
 | `data/learn.json` | 배우기 화면의 글, 숫자, 출처 |
-| `js/dose.js`, `js/plume.js`, `js/path.js` | 역제곱·차폐·시간과 표시 단위, 가우시안 플룸, 경로 계산 |
-| `js/ai.js`, `data/aipage.json` | '원자력과 AI' 화면(#ai)과 그 글. 학습한 가중치는 `data/ai/`에 둔다 |
+| `js/dose.js`, `js/plume.js`, `js/path.js` | 역제곱·차폐·시간과 표시 단위, 가우시안 플룸과 CNN의 입력 지도(`ml/make_plume_maps.mjs`도 함께 쓴다), 경로 계산 |
+| `js/ai.js`, `data/aipage.json` | '원자력과 AI' 화면(#ai)과 '바람과 대피' 끝의 CNN, 그 글. 학습한 가중치는 `data/ai/`에 둔다 |
 | `js/nn.js` | 신경망 답 계산기(순전파). 가중치 JSON을 읽는다 |
 | `ml/` | 신경망 학습(파이썬)과 가중치 내보내기, Colab 노트북. 설치와 실행은 `ml/README.md` |
 | `js/world.js` | 3D 건물·차량·히트맵, 내 캐릭터의 고글 |
@@ -42,11 +42,11 @@
 | `js/cards.js` | 가족의 전화 카드 |
 | `js/learn.js` | 방사선 바로 알기의 일곱 갈래, 선량률 그래프(`Learn.area`), 사람 그림 |
 | `js/share.js` | 결과 카드 그림, 보내기·저장 |
-| `js/pages.js` | 바람과 대피, 전화 연습, 퀴즈, 내 기록(설문 비교, 응답 모으기, CSV) |
+| `js/pages.js` | 바람과 대피(CNN 부분은 `js/ai.js`), 전화 연습, 퀴즈, 내 기록(설문 비교, 응답 모으기, CSV) |
 | `js/app.js` | 데이터 읽기, 화면 전환(#이름), 시작 전 설문, 용어 풀이 창, 저장, 3D 파일을 늦게 불러오기 |
 | `docs/code-guide.md` | 파일별 역할과 선량 계산 흐름 설명 한 장 |
 | `docs/model-review.md`, `docs/sources.md` | 계산 모델의 가정·한계·독립 시험·미검증 목록, 출처 목록과 자료마다 값이 다른 까닭 |
 
 ## 확인
 - 실행: `python -m http.server` 후 http://localhost:8000 (파일을 더블클릭하면 JSON을 읽지 못한다)
-- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다)
+- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다. `js/plume.js`의 식을 바꾸면 `python ml/plume_cnn.py`도 다시 돌린다)

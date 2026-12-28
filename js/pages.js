@@ -16,32 +16,36 @@
   const W8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
   Pages.wind = () => {
     const o = { from: 315, u: 3, cls: 'D', hx: 2.6, hy: 1.9 }, SPAN = 10; // 지도 가로 10 km
-    const REF = Plume.peak({ Q: 1, u: 1, H: 50, cls: 'D' }, 5000).c, NOTE = { A: '햇볕이 강하고 바람이 약한 낮', B: '햇볕이 보통인 낮', C: '햇볕이 약한 낮', D: '흐리거나 바람이 강한 날', E: '바람이 조금 있는 맑은 밤', F: '바람이 약한 맑은 밤' };
+    let ai = null; const NOTE = { A: '햇볕이 강하고 바람이 약한 낮', B: '햇볕이 보통인 낮', C: '햇볕이 약한 낮', D: '흐리거나 바람이 강한 날', E: '바람이 조금 있는 맑은 밤', F: '바람이 약한 맑은 밤' };
     body(`<section><h1>바람과 대피</h1><p>연기는 원 모양으로 고르게 퍼지지 않는다. 바람이 불어 가는 쪽으로 길게 늘어난다. 바람을 바꾸고, 집을 끌어서 옮겨 보세요.</p><p class="must">${esc(App.data.actions.windNote)}</p><p class="terms">${['plume', 'stability'].map(k => App.term(k)).join('')}</p>
       <div class="lab"><canvas id="cvW" aria-label="바람에 따라 퍼지는 연기의 상대 농도 그림"></canvas><div class="ctl">
         <label><span>풍향 <output id="oF"></output></span><input type="range" id="rF" min="0" max="355" step="5" value="${o.from}"></label>
         <label><span>풍속 <output id="oU"></output></span><input type="range" id="rU" min="1" max="10" step="0.5" value="${o.u}"></label>
         <div><label id="lC"><span>대기안정도 <output id="oC"></output></span></label><div class="seg" role="group" aria-labelledby="lC" id="seg">${'ABCDEF'.split('').map(c => `<button data-c="${c}">${c}</button>`).join('')}</div></div>
         <div class="read"><strong id="oH"></strong><p>우리 집의 상대 농도. 풍속 1 m/s, 안정도 D일 때 가장 진한 곳을 100으로 놓았다.</p><p id="oI"></p></div></div></div>
-      <p class="src">높이 50 m에서 나온 연기가 바람을 타고 퍼질 때 땅 가까이의 진하기를 가우시안 플룸 모델로 계산해 색으로 나타냈다. 지형, 건물, 비와 바람의 변화는 넣지 않은 교육용 상대값이며 실제 지도나 예측이 아니다. 집 안 농도의 비율은 일본에서 잰 예이고 집과 날씨에 따라 다르다. 출처: ${link(App.data.learn.sources.indoor)}</p>${App.quote('wind')}</section>
+      <p class="src">높이 50 m에서 나온 연기가 바람을 타고 퍼질 때 땅 가까이의 진하기를 가우시안 플룸 모델로 계산해 색으로 나타냈다. 지형, 건물, 비와 바람의 변화는 넣지 않은 교육용 상대값이며 실제 지도나 예측이 아니다. 흰 점선 네모는 아래 신경망이 보는 4 km × 4 km다. 집 안 농도의 비율은 일본에서 잰 예이고 집과 날씨에 따라 다르다. 출처: ${link(App.data.learn.sources.indoor)}</p>${App.quote('wind')}</section>
     <section><h2>세 가지를 바꿔 보면 보이는 것</h2><div class="three"><div><h3>풍향</h3><p>같은 거리라도 바람이 불어 가는 쪽은 진하고, 옆이나 반대쪽은 옅다. 그래서 대피 방향은 거리만으로 정하지 않는다.</p></div><div><h3>풍속</h3><p>바람이 2배 빨라지면 같은 자리의 농도는 절반이 된다. 대신 연기가 더 빨리 도착한다.</p></div><div><h3>대기안정도</h3><p>A에 가까울수록 위아래로 잘 섞여 넓게 퍼지고, F에 가까울수록 좁고 길게 뻗는다.</p></div></div>
       <h2 style="margin-top:40px">${esc(App.data.learn.windWhy.title)}</h2><p>${esc(App.data.learn.windWhy.text)}</p><p class="src">출처: ${App.data.learn.windWhy.source.map(k => link(App.data.learn.sources[k])).join(', ')}</p>
-      <div class="row"><a class="main" href="#phone">전화 연습으로 계속</a></div></section>`);
+    </section>${AI.wind.html(App.data.aipage.plume)}
+    <section><div class="row" style="margin-top:0"><a class="main" href="#phone">전화 연습으로 계속</a></div></section>`);
     const cv = $('cvW'); let geo = null;
-    const conc = (x, y) => { const w = Plume.toWind(x * 1000, y * 1000, o.from + 90); return Plume.conc({ Q: 1, u: o.u, H: 50, cls: o.cls }, w.x, w.y) / REF * 100; };
+    const conc = (x, y) => { const w = Plume.toWind(x * 1000, y * 1000, o.from + 90); return Plume.conc({ Q: 1, u: o.u, H: 50, cls: o.cls }, w.x, w.y) / Plume.REF * 100; };
+    const name = from => `${W8[Math.round(from / 45) % 8]}풍 (${from}°)`;
     const draw = fit(cv, .74, (g, W, H) => {
       const k = W / SPAN, cx = W * .42, cy = H * .47; geo = { k, cx, cy, W, H }; const Q = 170, P = Math.round(Q * H / W), q = document.createElement('canvas'); q.width = Q; q.height = P; const c = q.getContext('2d'), im = c.createImageData(Q, P);
-      for (let j = 0; j < P; j++) for (let i = 0; i < Q; i++) { const v = Dose.norm(conc(((i + .5) / Q * W - cx) / k, ((j + .5) / P * H - cy) / k), [.05, 100]); im.data.set([...Dose.ramp(v), Math.min(225, v * 640)], (j * Q + i) * 4); } c.putImageData(im, 0, 0);
+      for (let j = 0; j < P; j++) for (let i = 0; i < Q; i++) { const v = Dose.norm(conc(((i + .5) / Q * W - cx) / k, ((j + .5) / P * H - cy) / k), Plume.SCALE); im.data.set([...Dose.ramp(v), Math.min(225, v * 640)], (j * Q + i) * 4); } c.putImageData(im, 0, 0);
       g.fillStyle = '#19252b'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(190,215,225,.2)'; g.lineWidth = 1; for (const r of [1, 2, 3, 4]) { g.beginPath(); g.arc(cx, cy, r * k, 0, 7); g.stroke(); } g.imageSmoothingQuality = 'high'; g.drawImage(q, 0, 0, W, H);
       for (const r of W < 480 ? [2, 3, 4] : [1, 2, 3, 4]) txt(g, r + ' km', cx - r * k * .707, cy + r * k * .707, 13, 'rgba(230,240,244,.75)', 'center', 500);
       g.fillStyle = '#d4d8d6'; g.strokeStyle = '#10181d'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 17, cy + 13); g.lineTo(cx - 17, cy - 3); g.arc(cx, cy - 3, 17, Math.PI, 0); g.lineTo(cx + 17, cy + 13); g.closePath(); g.fill(); g.stroke(); drawIcon(g, 'trefoil', cx - 9, cy - 12, 18, '#17191a'); txt(g, '가상 발전소', cx, cy + 27, 14);
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.5; g.setLineDash([6, 5]); g.strokeRect(cx - 2 * k, cy - 2 * k, 4 * k, 4 * k); g.setLineDash([]); // 아래 CNN이 보는 4 km × 4 km
       const hx = cx + o.hx * k, hy = cy + o.hy * k; g.fillStyle = '#ff6a35'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(hx - 17, hy - 1); g.lineTo(hx, hy - 17); g.lineTo(hx + 17, hy - 1); g.lineTo(hx + 12, hy - 1); g.lineTo(hx + 12, hy + 14); g.lineTo(hx - 12, hy + 14); g.lineTo(hx - 12, hy - 1); g.closePath(); g.fill(); g.stroke(); txt(g, '우리 집', hx, hy + 28, 14);
       const a = o.from * Math.PI / 180, wx = W - 54, wy = 56; g.fillStyle = 'rgba(8,14,18,.82)'; g.beginPath(); g.arc(wx, wy, 38, 0, 7); g.fill(); g.save(); g.translate(wx, wy); g.rotate(a + Math.PI); drawIcon(g, 'arrow', -17, -17, 34, '#fff'); g.restore(); txt(g, '북', wx, wy - 46 + 0, 13, '#fff', 'center', 700);
-      const v = conc(o.hx, o.hy), show = v => v < .01 ? '0.01 미만' : v < 1 ? v.toFixed(2) : v.toFixed(1), air = App.data.learn.shelter.air; $('oH').textContent = show(v); $('oI').textContent = v < .01 ? '' : `문과 창문을 닫은 집 안이라면 약 ${show(v * air.low)}~${show(v * air.high)}`; $('oF').textContent = `${W8[Math.round(o.from / 45) % 8]}풍 (${o.from}°)`; $('oU').textContent = o.u + ' m/s'; $('oC').textContent = NOTE[o.cls]; $('seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === o.cls));
+      const v = conc(o.hx, o.hy), show = v => v < .01 ? '0.01 미만' : v < 1 ? v.toFixed(2) : v.toFixed(1), air = App.data.learn.shelter.air; $('oH').textContent = show(v); $('oI').textContent = v < .01 ? '' : `문과 창문을 닫은 집 안이라면 약 ${show(v * air.low)}~${show(v * air.high)}`; $('oF').textContent = name(o.from); $('oU').textContent = o.u + ' m/s'; $('oC').textContent = NOTE[o.cls]; $('seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === o.cls)); if (ai) ai();
     });
     $('rF').oninput = e => { o.from = +e.target.value; draw(); }; $('rU').oninput = e => { o.u = +e.target.value; draw(); }; $('seg').onclick = e => { if (e.target.dataset.c) { o.cls = e.target.dataset.c; draw(); } };
     const move = e => { const r = cv.getBoundingClientRect(); o.hx = (Math.max(22, Math.min(geo.W - 22, e.clientX - r.left)) - geo.cx) / geo.k; o.hy = (Math.max(22, Math.min(geo.H - 36, e.clientY - r.top)) - geo.cy) / geo.k; draw(); }; let drag = false;
     cv.onpointerdown = e => { drag = true; cv.setPointerCapture(e.pointerId); move(e); }; cv.onpointermove = e => { if (drag) move(e); }; cv.onpointerup = cv.onpointercancel = () => { drag = false; }; draw();
+    AI.wind.run(App.data.aipage.plume, o, name, () => { $('rF').value = o.from; draw(); }).then(f => { if (f && $('cvW') === cv) { ai = f; ai(); } });
   };
 
   /* ── 전화 연습: 훈련을 하지 않아도 가족의 전화 카드만 모아 풀 수 있다 ── */
