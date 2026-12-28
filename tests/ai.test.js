@@ -2,6 +2,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const AI = require('../js/ai.js'), P = require('../data/aipage.json'), terms = require('../data/terms.json'), T = P.trip, ids = T.states.map(s => s.id);
 const NN = require('../js/nn.js'), D = P.decay, json = require('../data/ai/decay.json'), net = NN.load(json), at = t => AI.decay(net, D.formula, t);
+const G = P.diag, gj = require('../data/ai/diagnosis.json'), gnet = NN.load(gj), look = x => AI.diagnose(gnet, x), NAME = G.names;
 const file = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), n = (set, id) => set.filter(s => s === id).length;
 
 test('2-out-of-4: 입력 16가지 진리표가 모두 맞는다(강의 9주차 45쪽)', () => {
@@ -38,7 +39,7 @@ test('장면 셋: 거짓 신호 하나는 정지 안 함, 실제 이상은 정�
 
 test('화면의 틀: 교육용 표시, AI는 보조, 출처와 용어, 메뉴 연결', () => {
   assert.equal(P.must, '합성 데이터로 학습한 교육용 모형 · 실제 원전 판단에 쓰지 않음'); assert.match(P.lead, /대신하지 않고/); assert.match(P.who, /AI가 정하지 않는다.*방재요원/); assert.match(T.end, /사람이 정하고 증명/);
-  for (const s of [...P.leadSource, ...T.source, ...D.source]) assert.match(s, /강의자료 \d+주차 [\d·~]+쪽/); for (const k of [...T.terms, ...D.terms]) assert.ok(terms[k].text && terms[k].source, k);
+  for (const s of [...P.leadSource, ...T.source, ...D.source, G.source[0]]) assert.match(s, /강의자료 \d+주차 [\d·~]+쪽/); for (const k of [...T.terms, ...D.terms, ...G.terms]) assert.ok(terms[k].text && terms[k].source, k);
   const html = file('index.html'), app = file('js/app.js'); assert.equal(html.split('href="#ai"').length, 3, '상단 메뉴와 첫 화면'); assert.match(app, /PAGES = \[[^\]]*'ai'/); assert.match(app, /'aipage'/);
   assert.ok(html.indexOf('js/nn.js') < html.indexOf('js/ai.js')); assert.doesNotMatch(file('js/ai.js'), /THREE|https?:/); // AI 화면은 3D를 부르지 않고, 밖의 파일을 받지 않는다
 });
@@ -76,4 +77,53 @@ test('웹이 읽는 가중치는 모두 합쳐 100 KB를 넘지 않고, 실제�
   const dir = path.join(__dirname, '../data/ai'), list = fs.readdirSync(dir); let sum = 0;
   for (const f of list) { const p = path.join(dir, f), j = JSON.parse(fs.readFileSync(p, 'utf8')); sum += fs.statSync(p).size; assert.ok(j.range && j.meta.valid && j.meta.test && j.meta.date, f); assert.equal(NN.count(NN.load(j)).total, j.meta.params); }
   assert.ok(sum <= 100 * 1000, sum); assert.match(P.guard.out, /학습 범위 밖 — AI 출력을 믿지 마세요/);
+});
+
+test('사고 진단: 파이썬과 확률, 거리, 감시기가 같다(시험 데이터 12개, 처음 보는 사고 6개, 센서 고장 6개)', () => {
+  const rows = require('../ml/out/diagnosis_check.json').rows; assert.equal(rows.length, 24);
+  rows.forEach((r, i) => { const a = look(r.x); a.p.forEach((v, k) => assert.ok(Math.abs(v - r.p[k]) <= 1e-4, `${i}번 ${NAME[k]}: ${v} ≠ ${r.p[k]}`)); assert.ok(Math.abs(a.far - r.far) <= 1e-3 * Math.max(1, r.far), `${i}번 거리: ${a.far} ≠ ${r.far}`); assert.equal(a.on, r.on, i + '번 감시기'); });
+  assert.ok(rows.slice(12, 18).every(r => r.on)); // 처음 보는 사고는 모두 켜진다
+  const edge = look([0, 0, -.17, 0, 0, 0]); assert.deepEqual([edge.on, edge.out], [true, [2]]); assert.ok(edge.far < gnet.familiar.limit); // 조합은 낯익어도 신호 하나가 범위를 벗어나면 켜진다
+});
+
+test('사고 진단: 장면마다의 답과 감시기, 확률의 합 1', () => {
+  const [ok, small, large, sgtr, unseen, broken] = G.scenes.map(s => look(s.set));
+  for (const s of G.scenes) assert.ok(Math.abs(look(s.set).p.reduce((a, b) => a + b, 0) - 1) < 1e-12);
+  assert.deepEqual([ok, small, large, sgtr].map((r, i) => [r.k, r.on]), G.scenes.slice(0, 4).map(s => [s.real, false])); // 배운 종류는 맞히고 감시기가 꺼져 있다
+  assert.equal(NAME[unseen.k], '정상'); assert.ok(unseen.p[0] > .9 && unseen.on && unseen.out.length === 3); // 처음 보는 사고: 그럴듯하게 틀리고, 감시기가 켜진다
+  assert.equal(NAME[broken.k], 'LOCA'); assert.equal(NAME[G.scenes[5].real], 'SGTR'); assert.ok(broken.on && !broken.out.length && broken.far > gnet.familiar.limit); assert.equal(broken.why[0].i, G.scenes[5].stuck); // 센서 고장: 멈춘 계기가 틀린 까닭이고, 범위가 아니라 조합으로 잡는다
+  const fixed = [...G.scenes[5].set]; fixed[3] = 0; assert.equal(NAME[look(fixed).k], 'SGTR'); assert.equal(look(fixed).on, false); // 그 계기만 고치면 맞힌다
+});
+
+test('왜 그렇게 봤나: LOCA는 격납건물 압력·방사선, SGTR은 2차측 방사선이 앞에 나온다', () => {
+  const S = G.signals, lead = i => look(G.scenes[i].set).why.map(w => S[w.i]); assert.deepEqual(lead(1).slice(0, 2).sort(), ['격납건물 방사선', '격납건물 압력']); assert.equal(lead(3)[0], '2차측 방사선');
+  const e = gj.meta.effect, first = k => S[e[k].indexOf(Math.max(...e[k]))]; assert.deepEqual([first('LOCA'), first('SGTR')], ['격납건물 방사선', '2차측 방사선']); // 시험 데이터 전체의 평균에서도 같다
+  const x = G.scenes[1].set, r = look(x); for (const w of r.why) { const z = [...x]; z[w.i] = 0; assert.ok(Math.abs(w.d - (r.p[r.k] - look(z).p[r.k])) < 1e-12); }
+});
+
+test('사고 진단의 성능: 적어 둔 값이 표와 맞고, 웹에서 새로 만든 데이터로 재어도 비슷하다', () => {
+  const m = gj.meta, t = m.test.table, sum = t.flat().reduce((a, b) => a + b, 0), hit = t.reduce((a, r, i) => a + r[i], 0); assert.equal(sum, m.test.n); assert.ok(Math.abs(hit / sum - m.test.acc) < 1e-4); assert.ok(m.test.acc >= .95);
+  assert.equal(sum - hit, t[1][0] + t[2][0], '틀린 것은 모두 사고를 정상으로 본 것이라는 화면의 글'); assert.deepEqual([m.params, NN.count(gnet).parts.map(p => p.n)], [163, [112, 51]]); assert.deepEqual([m.train.n, m.valid.n, m.test.n, m.train.rate], [2100, 450, 450, .01]); assert.equal(m.train.stopped - m.train.best, 20);
+  // ml/diagnosis.py의 설명대로 데이터를 따로 만들어 다시 잰다(난수가 다르므로 처음 보는 데이터다)
+  let s = 7; const rnd = () => { s = s + 0x6D2B79F5 | 0; let a = Math.imul(s ^ s >>> 15, 1 | s); a = a + Math.imul(a ^ a >>> 7, 61 | a) ^ a; return ((a ^ a >>> 14) >>> 0) / 4294967296; }, nor = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+  const MOVE = [[0, 0, 0, 0, 0, 0], [-.9, -.9, .8, .85, 0, 0], [-.65, -.8, 0, 0, .85, .6]], make = (move, size) => move.map(v => Math.max(-1, Math.min(1, v * size * (1 + .15 * nor()) + .05 * nor())));
+  let right = 0, alarm = 0, caught = 0, calm = 0; const N = 3000; for (let i = 0; i < N; i++) { const r = look(make(MOVE[i % 3], .1 + .9 * rnd())); right += r.k === i % 3; alarm += r.on; }
+  for (let i = 0; i < 500; i++) { const r = look(make([.5, .35, 0, 0, 0, -.9], .5 + .5 * rnd())); caught += r.on; calm += r.k === 0 && r.p[0] >= .9; }
+  console.log(`새 데이터 ${N}개: 정확도 ${(100 * right / N).toFixed(1)}%, 헛경보 ${(100 * alarm / N).toFixed(1)}%, 처음 보는 사고 500개 중 감시기 ${caught}개, '정상' 확신 ${calm}개`);
+  assert.ok(right / N >= .95 && Math.abs(right / N - m.test.acc) < .02); assert.ok(alarm / N < .03); assert.equal(caught, 500); assert.ok(calm / 500 > .95);
+});
+
+test('안전 기능 6가지: 이름이 강의 14주차 16쪽과 같고, AI의 답과 상관없이 신호로만 정한다', () => {
+  assert.deepEqual(G.safety.list.map(f => f.name), ['미임계', '노심 냉각', '열제거원', '원자로냉각재계통 건전성', '격납건물', '냉각재 재고량']);
+  const bad = x => AI.safety(G.safety, x).filter(f => f.state === 'bad').map(f => f.name), at = i => bad(G.scenes[i].set); assert.deepEqual(at(0), []); assert.equal(AI.safety(G.safety, G.scenes[0].set)[0].state, 'unknown');
+  assert.deepEqual(at(1), ['노심 냉각', '원자로냉각재계통 건전성', '격납건물', '냉각재 재고량']); assert.deepEqual(at(3), ['노심 냉각', '원자로냉각재계통 건전성', '냉각재 재고량']); assert.deepEqual(at(4), ['노심 냉각', '열제거원', '원자로냉각재계통 건전성']); // AI가 '정상'이라고 한 처음 보는 사고도 잡는다
+  for (const f of ['원자로냉각재계통 건전성', '냉각재 재고량']) assert.ok(at(5).includes(f)); assert.deepEqual(bad([-.3, 0, 0, 0, 0, 0]), ['원자로냉각재계통 건전성']); assert.deepEqual(bad([0, -.3, 0, 0, 0, 0]), ['냉각재 재고량']); // 압력과 수위가 함께 낮을 때만 노심 냉각을 벗어난 것으로 본다
+  assert.deepEqual(bad([0, 0, 0, 0, 0, -.14]), []); assert.deepEqual(bad([0, 0, 0, 0, 0, -.15]), ['노심 냉각', '열제거원']);
+  assert.doesNotMatch(AI.safety.toString(), /NN|diagnose|\bnet\b/); assert.match(G.safety.note, /실제 비상운전절차서의 기준이 아니다/);
+});
+
+test('사고 진단의 글: 토론 질문 셋, 비상 단계는 AI가 정하지 않는다, 숫자는 모두 잰 값', () => {
+  const w = gj.meta.watch, js = file('js/ai.js'), all = JSON.stringify(G); assert.equal(G.talk.list.length, 3); assert.match(G.talk.list[0], /“LOCA 90 %”/); assert.match(G.talk.list[1], /−28 %/); assert.match(G.talk.list[2], /보조로 둘 것인가/); assert.equal(G.talk.end, '비상 단계는 정해진 기준과 절차로 발령하며, 이 AI가 정하지 않는다.');
+  for (const q of new Set(all.match(/\{[a-z]+\}/g))) assert.ok(new RegExp(`\\b${q.slice(1, -1)}\\b ?[:,}]`).test(js), q); // 글의 빈칸은 모두 js/ai.js가 채운다
+  assert.ok(w.still.missedSizeMax <= .3, '놓친 것은 모두 작은 사고라는 글'); assert.ok(w.unseen.as[0] === w.unseen.n && w.odd.wrong >= w.odd.missedWrong && w.falseCount === Math.round(w.falseAlarm * gj.meta.test.n)); assert.doesNotMatch(all, /안전하다|위험하다/);
 });

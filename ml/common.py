@@ -77,16 +77,20 @@ def layer_list(model):
     return out
 
 
-def model_dict(model, name, input_shape, norm=None, range_=None, seed=0, valid=None, test=None, **more):
+def model_dict(model, name, input_shape, norm=None, range_=None, seed=0, valid=None, test=None, familiar=None, **more):
     """웹용 JSON의 내용을 만든다.
 
     norm   입력 다듬기 값 {"log10": bool, "sub": [...], "div": [...]}
     range_ 학습한 입력의 범위 {"min": [...], "max": [...]}. 다듬기 전의 원래 단위로 적는다
+    familiar 학습 데이터의 분포(무리마다의 평균과 흩어짐). 있으면 웹의 감시기가 낯선 조합을 가려낸다
     valid, test  실제로 잰 검증·시험 성능. 재지 않았으면 None으로 둔다
     """
     meta = {"params": count_params(model), "seed": seed, "date": datetime.date.today().isoformat(),
             "torch": torch.__version__.split("+")[0], "valid": valid, "test": test, **more}
-    return {"name": name, "input": list(input_shape), "norm": norm, "range": range_, "layers": layer_list(model), "meta": meta}
+    out = {"name": name, "input": list(input_shape), "norm": norm, "range": range_, "layers": layer_list(model), "meta": meta}
+    if familiar is not None:
+        out["familiar"] = familiar
+    return out
 
 
 def export_model(model, name, input_shape, folder=WEB, **info):

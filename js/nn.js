@@ -9,6 +9,7 @@
  *   NN.trace(net, [100]);        // 층마다의 출력까지. CNN의 특징 지도를 그릴 때 쓴다
  *   NN.count(net);               // 손잡이(가중치와 편향) 수와 계산식
  *   NN.outside(net, [100]);      // 학습 범위를 벗어난 입력의 번호. 비어 있으면 모두 범위 안이다
+ *   NN.distance(net, [100]);     // 입력의 조합이 배운 무리에서 얼마나 먼가. net.familiar.limit보다 크면 낯선 조합이다
  *
  * 값 묶음은 { shape, data } 꼴이다. shape는 [개수] 또는 [장수, 세로, 가로]이고,
  * data는 첫 장의 첫 줄부터 차례로 편 숫자 한 줄이다(PyTorch와 같은 순서).
@@ -96,9 +97,10 @@
   /** 가중치 JSON을 읽는다. 층끼리 크기가 맞지 않거나 숫자가 빠졌으면 몇 번째 층인지 알려 주며 멈춘다 */
   function load(json) {
     if (!json || !Array.isArray(json.input) || !Array.isArray(json.layers)) stop('input과 layers가 있는 JSON이 아니다');
-    const net = { name: json.name, input: json.input, norm: json.norm || null, range: json.range || null, meta: json.meta || {}, layers: [] };
+    const net = { name: json.name, input: json.input, norm: json.norm || null, range: json.range || null, familiar: json.familiar || null, meta: json.meta || {}, layers: [] };
     if (net.norm) for (const key of ['sub', 'div']) if (![1, size(net.input)].includes(net.norm[key].length)) stop(`norm.${key}의 개수가 입력 수와 다르다`);
     if (net.range) for (const key of ['min', 'max']) if (net.range[key].length !== size(net.input)) stop(`range.${key}의 개수가 입력 수와 다르다`);
+    if (net.familiar) { const n = size(net.input); if (!(net.familiar.limit > 0) || !net.familiar.groups.every(g => g.mean.length === n && g.inv.length === n * n)) stop('familiar의 개수가 입력 수와 다르다'); }
     let shape = json.input;
     json.layers.forEach((L, i) => {
       const kind = LAYER[L.type]; if (!kind) stop(`${i + 1}번째 층 '${L.type}'은 모르는 종류다`);
@@ -153,7 +155,16 @@
     return Array.from(x, (v, i) => v >= net.range.min[i] && v <= net.range.max[i] ? -1 : i).filter(i => i >= 0); // 숫자가 아닌 값도 범위 밖으로 본다
   }
 
-  const api = { softmax, load, normalize, run, trace, count, outside };
+  /** 가장 가까운 무리까지의 거리(마할라노비스 거리). 신호 하나하나는 범위 안이어도 조합이 낯설면 커진다.
+      무리가 흩어진 방향과 정도(inv: 공분산의 역행렬)를 견주어 재므로, 1이면 흔한 만큼 떨어진 것이고 클수록 드물다 */
+  function distance(net, x) {
+    if (!net.familiar) stop('배운 분포(familiar)가 적혀 있지 않은 모델이다');
+    if (x.length !== size(net.input)) stop(`입력이 ${size(net.input)}개여야 하는데 ${x.length}개다`);
+    const n = x.length;
+    return Math.min(...net.familiar.groups.map(g => { let s = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) s += (x[i] - g.mean[i]) * g.inv[i * n + j] * (x[j] - g.mean[j]); return Math.sqrt(Math.max(0, s)); }));
+  }
+
+  const api = { softmax, load, normalize, run, trace, count, outside, distance };
   root.NN = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

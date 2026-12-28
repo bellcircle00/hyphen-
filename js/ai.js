@@ -62,6 +62,7 @@
   };
 
   /* ── 공통: 가중치 읽기와 학습 범위 감시기 ── */
+  const fill = (t, o) => Object.entries(o).reduce((a, [k, v]) => a.replaceAll(`{${k}}`, v), t); // 글의 {빈칸}을 실제로 잰 값으로 채운다
   const nets = {};
   /** data/ai/이름.json을 한 번만 받아 신경망으로 만든다. 이 화면을 열 때만 받는다 */
   AI.net = name => nets[name] = nets[name] || fetch(`data/ai/${name}.json`).then(r => { if (!r.ok) throw new Error(name); return r.json(); }).then(NN.load).catch(e => { delete nets[name]; throw e; });
@@ -118,18 +119,81 @@
       $('dR').oninput = e => set(+e.target.value); $('dSeg').onclick = e => { if (e.target.dataset.t) set(Math.log10(+e.target.dataset.t)); };
       const cv = $('cvD'), to = e => { const r = cv.getBoundingClientRect(); set(Math.round(Math.max(0, Math.min(6, (e.clientX - r.left - 50) / (r.width - 64) * 6)) * 100) / 100); }; cv.onpointerdown = to; cv.onpointermove = e => { if (e.buttons || e.pointerType === 'mouse') to(e); };
       $('dTbl').tBodies[0].innerHTML = d.times.map((t, i) => { const r = AI.decay(net, d.formula, t); return `<tr class="${r.out ? 'out' : ''}"><td>${power(t)}${t >= 60 ? ` <small>${AI.when(t)}</small>` : ''}${r.out ? '<small>범위 밖</small>' : ''}</td><td>${val(r.truth)}</td><td>${val(r.nn)}</td><td>${pct(r.err)}</td><td>${pct(d.lecture[i])}</td></tr>`; }).join('');
-      const s = m.spread, k = NN.count(net), fill = (t, o) => Object.entries(o).reduce((a, [q, v]) => a.replace(`{${q}}`, v), t);
+      const s = m.spread, k = NN.count(net);
       $('dSpread').innerHTML = fill(esc(d.spread), { seeds: s.seeds, inside: s.insideMax, min: minus(s.farMin), max: minus(s.farMax), negative: s.negative });
       $('dHow').innerHTML = fill(esc(d.how.a), { train: m.train.points, valid: m.valid.points, knobs: `${k.parts.map(p => `(${p.text})`).join(' + ')} = ${k.total}`, batch: m.train.batch, epochs: m.train.epochs.toLocaleString('en-US'), rate: m.train.rate });
       set(2);
     }
   };
 
+  /* ── ③ 사고 진단 보조 AI ── */
+  const top = p => p.indexOf(Math.max(...p));
+  /** 신호 6개를 진단한다. p 확률 3개, k 가장 높은 종류, out 범위를 벗어난 신호, far 낯선 정도, on 감시기, why 신호마다의 영향(큰 것부터) */
+  AI.diagnose = (net, x) => {
+    const p = NN.run(net, x), k = top(p), out = NN.outside(net, x), far = NN.distance(net, x);
+    const why = x.map((v, i) => { const back = [...x]; back[i] = 0; return { i, d: p[k] - NN.run(net, back)[k] }; }).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)); // 하나씩 정상값으로 되돌려 본다
+    return { p, k, out, far, on: out.length > 0 || far > net.familiar.limit, why };
+  };
+  /** 안전 기능 6가지의 상태. 신호만 보고 정하며 AI의 답은 쓰지 않는다. when은 '이 조건이 모두 맞으면'의 목록이고, 하나라도 맞으면 벗어난 것이다 */
+  AI.safety = (s, x) => s.list.map(f => {
+    if (f.unknown) return { name: f.name, state: 'unknown', by: [] };
+    const hit = f.when.filter(all => all.every(([i, way]) => x[i] * way >= s.limit)).flat();
+    return { name: f.name, state: hit.length ? 'bad' : 'ok', by: hit.filter(([i], n) => hit.findIndex(h => h[0] === i) === n) };
+  });
+  const word = v => Math.abs(v) < .1 ? '정상 근처' : `${Math.abs(v) < .5 ? '조금' : '크게'} ${v < 0 ? '낮음' : '높음'}`;
+  const sign = v => (v > 0 ? '+' : '') + minus(v.toFixed(2)), share = v => v > .9995 ? '>99.9%' : v > 0 && v < .0005 ? '<0.1%' : (v * 100).toFixed(1) + '%'; // 100%라고 적지 않는다
+
+  const diag = {
+    html(d) {
+      return `<section id="aiDiag"><h2>${esc(d.title)}</h2><p>${esc(d.lead)}</p><p class="terms">${d.terms.map(k => App.term(k)).join('')}</p>
+        <div class="seg pick" id="xScene" role="group" aria-label="장면 고르기">${d.scenes.map((s, i) => `<button type="button" data-i="${i}">${esc(s.name)}</button>`).join('')}</div>
+        <p class="scene" id="xText"></p>
+        <div class="diag"><div><h3>신호 6개</h3>${d.signals.map((s, i) => `<label class="sig" id="xL${i}"><span>${esc(s)} <output id="xO${i}"></output></span><input type="range" id="xR${i}" data-i="${i}" min="-1" max="1" step="0.01" value="0"><i></i></label>`).join('')}<p class="src">${esc(d.scale)}</p></div>
+          <div><h3>AI의 진단</h3><div class="probs" id="xP">${d.names.map(n => `<div><span>${esc(n)}</span><i><b style="width:0"></b></i><strong></strong></div>`).join('')}</div><p class="src" id="xSum"></p>${guard('xG')}<p id="xWarn"></p>
+            <h4>${esc(d.why.title)}</h4><p id="xWhyT"></p><ul class="eff" id="xWhy"></ul></div>
+          <div><h3>${esc(d.safety.title)}</h3><p>${esc(d.safety.text)}</p><ul class="safe" id="xSafe"></ul><p class="src">${esc(d.safety.note)}</p></div></div>
+        <div class="after" id="xAfter" role="status"></div>
+        <p class="end" id="xScore"></p><details class="fold"><summary>${esc(d.how.q)}</summary><p id="xHow"></p></details>
+        <h3 class="sm">${esc(d.talk.title)}</h3><ol class="steps">${d.talk.list.map(q => `<li><p>${esc(q)}</p></li>`).join('')}</ol><p class="src" id="xOurs"></p>
+        <p class="end"><b>${esc(d.talk.end)}</b></p>${src(d.source, d.note)}</section>`;
+    },
+    async run(d) {
+      let net; try { net = await AI.net('diagnosis'); } catch (e) { if ($('xWarn')) $('xWarn').textContent = App.data.aipage.guard.fail; return; }
+      if (!$('aiDiag')) return;
+      const m = net.meta, w = m.watch, bars = [...$('xP').children], scenes = [...$('xScene').children], k = NN.count(net);
+      const n = v => v.toLocaleString('en-US'), sc = w.still.wrong - w.still.missedWrong; // 감시기를 시험한 결과(ml/diagnosis.py가 잰 값)
+      const got = { un: n(w.unseen.n), us: n(w.unseen.sure), uc: n(w.unseen.caught), on: n(w.odd.n), ow: w.odd.wrong, oc: w.odd.wrong - w.odd.missedWrong, sn: n(w.still.n), sw: w.still.wrong, sc: sc ? sc + '개를 잡았다' : '하나도 잡지 못했다' };
+      let x = [];
+      d.signals.forEach((_, i) => { const a = net.range.min[i], b = net.range.max[i]; $('xL' + i).querySelector('i').style.cssText = `left:calc(13px + (100% - 26px) * ${(a + 1) / 2});width:calc((100% - 26px) * ${(b - a) / 2})`; }); // 학습한 범위의 띠
+      const draw = scene => {
+        const r = AI.diagnose(net, x), S = d.scenes[scene], g = d.why;
+        x.forEach((v, i) => { const t = `${sign(v)} ${word(v)}`; $('xR' + i).value = v; $('xR' + i).setAttribute('aria-valuetext', t); $('xO' + i).textContent = t + (S && S.stuck === i ? ' · 멈춘 계기' : ''); $('xL' + i).className = 'sig' + (r.out.includes(i) ? ' far' : '') + (S && S.stuck === i ? ' stuck' : ''); });
+        scenes.forEach((b, i) => b.setAttribute('aria-pressed', i === scene)); $('xText').textContent = S ? S.text : d.custom;
+        bars.forEach((b, i) => { b.className = i === r.k ? 'top' : ''; b.querySelector('b').style.width = r.p[i] * 100 + '%'; b.querySelector('strong').textContent = share(r.p[i]); });
+        $('xSum').textContent = `세 확률의 합은 언제나 1이다(지금 ${r.p.reduce((a, b) => a + b, 0).toFixed(3)}).`;
+        watch('xG', r.on, [$('xP')]);
+        $('xWarn').textContent = r.out.length ? fill(d.range, { list: r.out.map(i => d.signals[i]).join(', ') }) : r.on ? d.far : d.near;
+        const big = r.why.filter(q => Math.abs(q.d) >= .01).slice(0, 3); // 1%포인트보다 적게 바뀌는 신호는 적지 않는다
+        $('xWhyT').textContent = big.length ? fill(g.text, { name: d.names[r.k] }) : r.k ? g.flat : g.none;
+        $('xWhy').innerHTML = big.map(q => `<li><span>${esc(d.signals[q.i])}</span><i><b style="width:${Math.abs(q.d) * 100}%"></b></i><strong>${q.d > 0 ? '−' : '+'}${(Math.abs(q.d) * 100).toFixed(1)}%p</strong></li>`).join('');
+        $('xSafe').innerHTML = AI.safety(d.safety, x).map((f, i) => `<li class="${f.state}"><b>${esc(f.name)}</b> <span>${f.state === 'bad' ? d.safety.bad : f.state === 'ok' ? d.safety.ok : '알 수 없음'}</span><small>${f.state === 'bad' ? f.by.map(([n, way]) => `${esc(d.signals[n])} ${way < 0 ? '낮음' : '높음'}`).join(', ') : esc(d.safety.list[i].unknown || '')}</small></li>`).join('');
+        $('xAfter').innerHTML = S && S.after ? `<p>${esc(fill(S.after, got))}</p>${S.stuck !== undefined ? `<p>${esc(d.safety.tmi)}</p>` : ''}` : '';
+      };
+      $('xScene').onclick = e => { const b = e.target.closest('button'); if (b) { x = [...d.scenes[+b.dataset.i].set]; draw(+b.dataset.i); } };
+      d.signals.forEach((_, i) => $('xR' + i).oninput = e => { x[i] = +e.target.value; draw(-1); });
+      const T = m.test, miss = T.table.flat().reduce((a, v) => a + v, 0) - T.table.reduce((a, r, i) => a + r[i], 0);
+      $('xScore').textContent = fill(d.score, { n: T.n, acc: (T.acc * 100).toFixed(1), miss });
+      $('xHow').textContent = fill(d.how.a, { train: n(m.train.n), valid: m.valid.n, test: T.n, knobs: `${k.parts.map(p => `(${p.text})`).join(' + ')} = ${k.total}`, rate: m.train.rate, stopped: m.train.stopped, best: m.train.best, n: T.n, false: w.falseCount });
+      x = [...d.scenes[0].set]; draw(0);
+      AI.net('decay').then(n => { if ($('xOurs')) $('xOurs').textContent = fill(d.talk.ours, { err: minus(n.meta.test.table[4].err) }); }).catch(() => {});
+    }
+  };
+
   /* ── 화면: 절을 차례로 쌓는다 ── */
   if (root.Pages) root.Pages.ai = () => {
     const d = App.data.aipage;
-    $('body').innerHTML = `<section><h1>${esc(d.title)}</h1><p>${esc(d.lead)}</p><p class="must">${esc(d.must)}</p><p class="who">${esc(d.who)}</p>${src(d.leadSource)}</section>${trip.html(d.trip)}${decay.html(d.decay)}`;
-    trip.run(d.trip); decay.run(d.decay);
+    $('body').innerHTML = `<section><h1>${esc(d.title)}</h1><p>${esc(d.lead)}</p><p class="must">${esc(d.must)}</p><p class="who">${esc(d.who)}</p>${src(d.leadSource)}</section>${trip.html(d.trip)}${decay.html(d.decay)}${diag.html(d.diag)}`;
+    trip.run(d.trip); decay.run(d.decay); diag.run(d.diag);
   };
 
   if (typeof module !== 'undefined') module.exports = AI;

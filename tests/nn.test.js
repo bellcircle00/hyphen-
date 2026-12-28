@@ -60,3 +60,12 @@ test('학습 범위 감시기: 벗어난 입력의 번호를 알려 준다', () 
   assert.deepEqual(NN.outside(net, [0, 1, 20]), []); assert.deepEqual(NN.outside(net, [-.01, 0, 15]), [0]); assert.deepEqual(NN.outside(net, [.5, 1.01, 9]), [1, 2]); assert.deepEqual(NN.outside(net, [NaN, 0, 15]), [0]);
   assert.throws(() => NN.outside(net, [1]), /입력이 3개/); assert.throws(() => NN.outside(NN.load({ input: [1], layers: [] }), [1]), /학습 범위/); assert.throws(() => NN.load({ input: [2], range: { min: [0], max: [1, 1] }, layers: [] }), /range\.min/);
 });
+
+test('낯선 정도: 가장 가까운 무리까지의 마할라노비스 거리', () => {
+  // 손으로 계산할 수 있는 예: 가로 표준편차 2, 세로 표준편차 1인 무리와 (10, 0)에 있는 동그란 무리
+  const net = NN.load({ input: [2], layers: [], familiar: { limit: 3, groups: [{ mean: [0, 0], inv: [.25, 0, 0, 1] }, { mean: [10, 0], inv: [1, 0, 0, 1] }] } });
+  assert.equal(NN.distance(net, [0, 0]), 0); assert.equal(NN.distance(net, [2, 0]), 1); assert.equal(NN.distance(net, [0, 2]), 2); assert.equal(NN.distance(net, [9, 0]), 1);
+  // 두 신호가 함께 움직이는 무리(상관 0.9): 같은 쪽으로 2씩은 흔하고, 반대쪽으로 2씩은 드물다
+  const r = .9, q = 1 / (1 - r * r), pair = NN.load({ input: [2], layers: [], familiar: { limit: 3, groups: [{ mean: [0, 0], inv: [q, -r * q, -r * q, q] }] } }); assert.ok(NN.distance(pair, [2, 2]) < 2.2); assert.ok(NN.distance(pair, [2, -2]) > 8);
+  assert.throws(() => NN.distance(net, [1]), /입력이 2개/); assert.throws(() => NN.distance(NN.load({ input: [1], layers: [] }), [1]), /배운 분포/); assert.throws(() => NN.load({ input: [2], layers: [], familiar: { limit: 1, groups: [{ mean: [0], inv: [1] }] } }), /familiar/);
+});
