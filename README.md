@@ -67,7 +67,7 @@ GitHub Pages에 올릴 때는 이 폴더 내용을 그대로 저장소 맨 위�
 - 건물 위치와 크기(단위 m, 왼쪽 위가 0,0), 건물 설명(`guide`): `data/site.json`
 - 출발점, 집결지, 선원, 바람, 별 기준(`doseGoal`), 집결 시간(`limit`), 함께 뛰는 사람(`crowd`), 불(`fire`), 증기(`steam`), 폭발 시각(`booms`): `data/levels.json`
 - 30초 설명 카드의 글: `data/intro.json`(카드마다 문장 3개, 한 문장 40자까지), 배우기 화면의 글과 숫자: `data/learn.json`, 선량 비교 항목: `data/doses.json`, 용어 풀이: `data/terms.json`
-- 설문 모으기: 구글 폼 2개를 만들어 `data/quiz.json`의 `survey.pre`·`survey.post`에 주소와 칸 번호를 적으면 '응답 보내기' 단추가 생긴다. 만드는 방법은 [docs/survey-setup.md](docs/survey-setup.md), 모은 답의 분석은 [analysis/](analysis/README.md)
+- 설문 모으기: 구글 폼 2개를 `data/quiz.json`의 `survey.pre`·`survey.post`에 이어 두었다. 폼의 문항이나 보기를 바꾸면 여기의 문항과 칸 번호도 함께 고친다. 방법은 [docs/survey-setup.md](docs/survey-setup.md), 모은 답의 분석은 [analysis/](analysis/README.md)
 
 보고서에 쓸 화면 사진, 기능 정리, 피드백 기록은 [docs/report-materials](docs/report-materials/README.md)에 모았다. 코드가 어떻게 이어지는지는 [docs/code-guide.md](docs/code-guide.md)에 한 장으로 정리했다. 계산식의 가정과 한계, 독립 시험 결과는 [docs/model-review.md](docs/model-review.md)에 있다.
 
@@ -84,7 +84,7 @@ GitHub Pages에 올릴 때는 이 폴더 내용을 그대로 저장소 맨 위�
 - 전시용 3D 프린팅 미니어처: `data/site.json`의 치수로 부지 모형을 만들고 건물마다 이 페이지로 가는 QR 코드를 붙일 수 있다.
 
 ## 발표 전에 할 일
-- [ ] 구글 폼을 만들어 `data/quiz.json`에 주소 넣기
+- [x] 구글 폼을 만들어 `data/quiz.json`에 주소 넣기
 - [ ] 선택지 해설(`why`)은 이해를 돕기 위해 쓴 문장이므로 원자력안전위원회 자료로 검토하기
 - [ ] 흉부 X선 1회는 강의자료 0.1 mSv, 영국 UKHSA 0.014 mSv, 식약처 0.2~0.5 mSv로 서로 다르다. 게임은 강의자료 값을 쓴다. 질문을 받으면 이 차이를 설명하기
 - [ ] 추가 암 위험은 모든 나이·성별의 평균 계수로 구한 대략적인 추정이다. 적은 양에서도 비례한다는 가정(LNT)이 들어 있다는 점을 함께 설명하기
