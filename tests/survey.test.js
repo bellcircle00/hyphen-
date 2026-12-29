@@ -28,7 +28,7 @@ test('채워진 주소: 칸마다 제 답이 들어가고, 한글과 특수 글�
 });
 test("도우미: '미리 채워진 링크'에서 칸 번호를 읽고, 차례가 다르거나 빠지면 알려 준다", () => {
   const s = wired(); for (const k of ['pre', 'post']) { const link = Survey.link(s, k, Survey.sample(s, k)); assert.deepEqual(Survey.parse(sv, k, ' ' + link + ' '), { url: s[k].url, entry: s[k].entry }); assert.throws(() => Survey.parse(sv, k, link.replace(/&entry\.1003=[^&]*/, '')), /개를 모두 채운 뒤/); assert.throws(() => Survey.parse(sv, k, link.replace('entry.1001=1', 'entry.1001=2')), /2번째 문항/); }
-  assert.throws(() => Survey.parse(sv, 'pre', 'https://forms.gle/abc'), /미리 채워진 링크/); assert.throws(() => Survey.parse(sv, 'pre', '안녕'), /링크가 아니에요/);
+  assert.throws(() => Survey.parse(sv, 'pre', 'https://forms.gle/abc'), /미리 채워진 링크/); assert.throws(() => Survey.parse(sv, 'pre', '안녕'), /링크가 아니에요/); assert.throws(() => Survey.parse(sv, 'pre', 'https://docs.google.com/forms/d/e/abc/viewform?usp=header'), /응답용 주소예요/);
 });
 test('예전 기록도 읽고(O/X가 없던 때, 5문항만 묻던 때), O/X 맞힌 수를 센다', () => {
   const five = { q: [1, 2, 3, 4, 5], ox: ['X', 'O', 'X', 'X'] }, seven = { q: [1, 2, 3, 4, 5, 3, 2], ox: [] }; assert.deepEqual(Survey.both(sv, five, seven), [0, 1, 2, 3, 4]); assert.deepEqual(Survey.both(sv, seven, seven), [0, 1, 2, 3, 4, 5, 6]);

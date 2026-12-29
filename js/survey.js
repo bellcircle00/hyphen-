@@ -43,6 +43,7 @@
       let u; try { u = new URL(text.trim()); } catch (e) { throw new Error('링크가 아니에요. https://로 시작하는 주소를 통째로 붙여 넣어 주세요.'); }
       if (u.hostname !== 'docs.google.com' || !/^\/forms\/d\/e\/[\w-]+\/viewform$/.test(u.pathname)) throw new Error("구글 폼의 '미리 채워진 링크'가 아니에요. 주소가 docs.google.com/forms/d/e/…/viewform 이어야 해요.");
       const got = [...u.searchParams].filter(([k]) => /^entry\.\d+$/.test(k)), F = Survey.fields(sv, kind), want = Survey.sample(sv, kind);
+      if (!got.length) throw new Error("답이 들어 있지 않은 응답용 주소예요. 폼 편집 화면의 ⋮ 메뉴에서 '미리 채워진 링크 가져오기'를 눌러 만든 주소가 필요해요.");
       if (got.length !== F.length) throw new Error(`답이 채워진 문항이 ${got.length}개예요. ${F.length}개를 모두 채운 뒤 링크를 다시 만들어 주세요.`);
       F.forEach((f, i) => { if (got[i][1] !== want[f.id]) throw new Error(`${i + 1}번째 문항(${f.text})의 답이 '${got[i][1]}'이에요. '${want[f.id]}'(으)로 채웠는지, 문항의 차례가 같은지 확인해 주세요.`); });
       return { url: u.origin + u.pathname, entry: Object.fromEntries(F.map((f, i) => [f.id, got[i][0].slice(6)])) };
