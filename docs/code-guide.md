@@ -18,7 +18,7 @@
 | 3D 화면 | `js/world.js` 건물과 색, `people.js`·`crowd.js` 사람, `crisis.js` 불·연기 연출 |
 | 진행 | `js/game.js` 조작·임무·결과, `js/notice.js` 안내 글의 차례, `js/hud.js` 휴대폰 훈련 화면, `js/cards.js` 전화, `js/sound.js` 소리 |
 | 배우기 화면 | `js/intro.js` 30초 설명 카드, `js/learn.js` 방사선 바로 알기, `js/pages.js` 바람·전화·퀴즈·기록, `js/share.js` 결과 카드 |
-| 설문과 분석 | `js/survey.js` 전후 설문·참여번호·구글 폼 링크, `docs/survey-link.html` 칸 번호를 읽어 주는 도우미, `analysis/survey_analysis.py` 전후 비교와 그래프(웹에서는 돌지 않는다) |
+| 설문과 분석 | `js/survey.js` 전후 설문·참여번호·구글 폼 링크, `analysis/survey_analysis.py` 전후 비교와 그래프(웹에서는 돌지 않는다) |
 | 더 알아보기: 원자력과 AI | `js/ai.js` 화면과 학습 범위 감시기, `js/nn.js` 신경망 계산기, `js/reactor.js` 흉내 원자로, `data/ai/*.json` 배운 가중치 |
 | 신경망 학습(웹에서는 돌지 않는다) | `ml/common.py` 공통 함수, `decay_heat.py` 붕괴열, `diagnosis.py` 사고 진단, `make_plume_maps.mjs`와 `plume_cnn.py` 연기 방향, `make_reference.py` 시험용 기대 출력, `hyphen_ml.ipynb` Colab 노트북 |
 

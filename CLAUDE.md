@@ -52,7 +52,7 @@
 | `js/cards.js` | 가족의 전화 카드 |
 | `js/learn.js` | 방사선 바로 알기의 여덟 갈래, 선량률 그래프(`Learn.area`), 사람 그림 |
 | `js/survey.js` | 시작 전·마친 뒤 설문, 익명 참여번호, 답이 채워진 구글 폼 링크('응답 보내기'), 엑셀용 표. 문항과 폼의 주소·칸 번호는 `data/quiz.json`의 `survey` |
-| `docs/survey-setup.md`, `docs/survey-link.html` | 구글 폼을 만들고 잇는 방법과 칸 번호를 읽어 주는 도우미 |
+| `docs/survey-setup.md` | 구글 폼을 만들고 잇는 방법. 문항 표는 `data/quiz.json`과 글자가 같아야 한다(시험이 확인한다) |
 | `analysis/` | 설문 분석(파이썬)과 Colab 노트북, 시험용 가짜 데이터. 실제 응답은 저장소에 올리지 않는다 |
 | `js/share.js` | 결과 카드 그림, 보내기·저장 |
 | `js/pages.js` | 출처 모음(#sources), 바람과 대피, 전화 연습, 퀴즈(8문제. `part`가 있는 5문제는 #ai의 확인 문제), 내 기록(설문 비교, 응답 모으기, CSV) |
