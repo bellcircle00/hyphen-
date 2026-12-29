@@ -26,7 +26,7 @@
   function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
   function texture(c, repeat) {
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
-    if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+    if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; if (World.soft) t.minFilter = T.LinearMipmapNearestFilter; } return t; // 그래픽 장치가 없으면 벽과 바닥의 그림을 한 겹만 읽는다(30% 빠름). 간판은 그대로라 글자가 또렷하다
   }
   /** 바탕색 + 얼룩 + 잔점으로 콘크리트·아스팔트 느낌을 낸다 */
   function grime(base, amount, speck, extra) {
@@ -106,8 +106,8 @@
           ${ao ? 'gl_FragColor.rgb*=mix(1.,.5,dq.g*uAO);' : ''}
           float ht=dq.r-max(0.,vWp.y-2.2)*uFall; ht=max(ht,uHot);
           float ha=smoothstep(.03,.56,ht)*uXR*uAmt;
-          float lum=dot(gl_FragColor.rgb,vec3(.3,.59,.11));
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,heat(ht)*(.38+1.55*lum),ha);`);
+          if(ha>0.){float lum=dot(gl_FragColor.rgb,vec3(.3,.59,.11));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,heat(ht)*(.38+1.55*lum),ha);}`);
     };
     m.customProgramCacheKey = () => 'heat' + (ao ? 1 : 0);
     return m;
@@ -447,20 +447,32 @@
     w.update = (dt, t, cam, player) => {
       if (cam) {
         const d = Math.hypot(w.goalMark.position.x - cam.x, w.goalMark.position.z - cam.z), k = Math.max(w.goalMin || 2, d * .19); w.goalPanel.scale.set(k, k * 168 / 512, 1); // 멀어도 읽히게
-        const inside = lv.roofed(cam.x, cam.z); dark += ((inside ? 1 : 0) - dark) * Math.min(1, dt ? dt * 4 : 1); sun.intensity = (1 - .86 * dark) * LIT; hemi.intensity = (1.15 + .35 * dark) * LIT * (w.light ? 1.35 + .5 * dark : 1); // 가벼운 화면에는 반사와 등불이 없어서 전체 빛을 올려 밝기를 맞춘다
+        const inside = lv.roofed(cam.x, cam.z); dark += ((inside ? 1 : 0) - dark) * Math.min(1, dt ? dt * 4 : 1); sun.intensity = (1 - .86 * dark) * LIT; hemi.intensity = (1.15 + .35 * dark) * LIT * (w.light ? 1.35 + (clear ? 1.1 : .6) * dark : 1); // 단순한 재질에는 반사와 등불이 없어서 전체 빛을 올려 밝기를 맞춘다
         if (nearAt < 0 || Math.abs(t - nearAt) > .25) { nearAt = t; near = lamps.map(l => ({ l, d: Math.hypot(l.x - cam.x, l.z - cam.z) })).filter(o => o.d < 45).sort((a, b) => a.d - b.d).slice(0, 4); }
         pool.forEach((p, i) => { const o = near[i]; if (!o) { p.intensity = 0; return; } const l = o.l; p.position.set(l.x, l.y, l.z); p.color.set(l.c); p.distance = l.d; p.intensity = l.i * (l.hot ? .55 + .45 * Math.sin(t * 3.4 + i * 2) : 1) * w.flicker(l, t); });
       }
+      if (w.light) { lit.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity); lit.uGround.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity); lit.uSun.value.copy(sun.color).multiplyScalar(sun.intensity); }
       xrNow += (xrTo - xrNow) * Math.min(1, dt * 9); if (Math.abs(xrTo - xrNow) < .01) xrNow = xrTo; U.uXR.value = xrNow; xr.visible = xrNow > .3; guideMat.uniforms.uT.value = t; guideMat.uniforms.uA.value = xrNow;
       for (const f of w.anim) f(t);
       if (cam) { w.moveCrowd(dt, cam, player); w.crisis(dt, t, cam, dark > .5); }
       if (w.source) { const a = lv.plume.toDeg * Math.PI / 180, cx = Math.cos(a), cz = Math.sin(a); for (const s of w.smoke) { const k = (s.userData.k + t * .02) % 1, d = 230 * Math.pow(k, 1.35); s.position.set(w.source[0] + cx * d + Math.sin(k * 19) * k * 9, w.source[1] + 1 + Math.sqrt(k) * 16, w.source[2] + cz * d + Math.cos(k * 23) * k * 9); s.scale.setScalar(5.5 + k * 64); s.material.opacity = .55 * (1 - k) * Math.min(1, k * 20); } }
     };
-    /** 가벼운 화면: 반사와 등불 빛을 계산하지 않는 단순한 재질로 바꾼다. 모양, 색, 히트맵과 선량은 그대로다. 끄면 원래 재질로 돌아온다 */
+    /** 느린 기기와 '부드럽게': 반사와 등불 빛을 계산하지 않는 단순한 재질. 햇빛과 하늘빛은 점마다가 아니라 면의 꼭짓점에서만 계산한다. 건물은 거의 평평한 면이라 모습이 같고 훨씬 빠르다.
+        모양, 색, 히트맵과 선량은 그대로다. 끄면 원래 재질로 돌아온다 */
+    const lit = { uSky: { value: new T.Color() }, uGround: { value: new T.Color() }, uSun: { value: new T.Color() }, uDir: { value: sun.position.clone().normalize() } };
     const plain = new Map(), simple = m => {
       if (!m.isMeshStandardMaterial) return m; if (plain.has(m)) return plain.get(m);
-      const p = new T.MeshLambertMaterial(); for (const k of ['map', 'side', 'alphaTest', 'transparent', 'opacity', 'depthWrite', 'fog', 'vertexColors', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'onBeforeCompile', 'customProgramCacheKey']) p[k] = m[k];
-      p.color.copy(m.color); p.emissive.copy(m.emissive); p.emissiveMap = m.emissiveMap; p.emissiveIntensity = m.emissiveIntensity; plain.set(m, p); return p;
+      const p = new T.MeshBasicMaterial(); for (const k of ['map', 'side', 'alphaTest', 'transparent', 'opacity', 'depthWrite', 'fog', 'vertexColors', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits']) p[k] = m[k];
+      const own = m.emissive.getHex() ? (m.emissiveMap ? 'uOwn*sampledDiffuseColor.rgb' : 'uOwn') : ''; // 스스로 내는 빛(천장, 표시등). 천장은 바닥과 같은 그림(map)을 쓴다
+      p.color.copy(m.color); p.customProgramCacheKey = () => 'lit' + own + (m.userData.hot ? m.customProgramCacheKey() : '');
+      p.onBeforeCompile = s => {
+        if (m.userData.hot) m.onBeforeCompile(s); Object.assign(s.uniforms, lit, { uOwn: { value: m.emissive.clone().multiplyScalar(m.emissiveIntensity) } });
+        s.vertexShader = 'uniform vec3 uSky,uGround,uSun,uDir;varying vec3 vLit;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvec3 nL=normal;\n#ifdef USE_SKINNING\nnL=objectNormal;\n#endif\n#ifdef USE_INSTANCING\nnL=mat3(instanceMatrix)*nL;\n#endif\nnL=normalize(mat3(modelMatrix)*nL);vLit=(mix(uGround,uSky,.5+.5*nL.y)+uSun*max(dot(nL,uDir),0.))*RECIPROCAL_PI;');
+        s.fragmentShader = 'varying vec3 vLit;uniform vec3 uOwn;\n' + s.fragmentShader.replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=vLit;')
+          .replace('#include <colorspace_fragment>', 'vec3 q1=sqrt(max(gl_FragColor.rgb,0.)),q2=sqrt(q1),q3=sqrt(q2);gl_FragColor.rgb=clamp(.662002687*q1+.68412206*q2-.323583601*q3-.022541147*gl_FragColor.rgb,0.,1.);'); // sRGB 변환을 제곱근만으로 어림한 식(눈으로 구별되지 않는다)
+        if (own) s.fragmentShader = s.fragmentShader.replace('#include <envmap_fragment>', 'outgoingLight+=' + own + ';');
+      };
+      plain.set(m, p); return p;
     };
     w.setLight = on => {
       if (on === w.light) return; w.light = on;
@@ -474,5 +486,5 @@
     };
     return w;
   }
-  window.World = { build };
+  window.World = { build, soft: false }; // soft: 그래픽 장치 없이 CPU로 그리는 컴퓨터(js/game.js가 알려 준다)
 })();

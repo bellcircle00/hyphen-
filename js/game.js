@@ -12,7 +12,12 @@
   const EYE = 1.65, STEP = .3, WALK = 2.1, RISE = .65, LIMIT_IN = 3, still = matchMedia('(prefers-reduced-motion:reduce)');
   /** 연출을 차분하게 할지: 기기의 '움직임 줄이기'나 게임 설정 */
   const calm = () => still.matches || !!App.state.calm;
-  let T = null, gl = null, cam = null, world = null, lv = null, s = null, raf = 0, last = 0, clock = 0, paused = true, hudAt = 0, mapBase = null, quality = 1, took = [];
+  let T = null, gl = null, cam = null, world = null, lv = null, s = null, raf = 0, last = 0, clock = 0, paused = true, hudAt = 0, mapBase = null, soft = null;
+  const P = Pace.make(); // 화질 조절(js/pace.js)
+  /** 화질 설정: auto(자동), sharp(선명하게), smooth(부드럽게) */
+  const gfx = () => App.state.gfx || 'auto';
+  /** 단순한 재질로 그릴지: 그래픽 장치가 없거나(soft), '부드럽게'를 골랐거나, 해 보니 느린 기기였을 때(slow) */
+  const light = () => soft || gfx() === 'smooth' || App.state.slow > 0;
   const Q = Notice.make(() => Hud.limit()); // 안내 글의 차례(js/notice.js)
   const keys = new Set(), look = { id: null, x: 0, y: 0 }, stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
 
@@ -26,9 +31,9 @@
   /** 3D 화면 준비. 3D 파일(라이브러리, 사람 모델)은 훈련을 시작할 때 처음 불러온다(App.need3D) */
   function setup() {
     if (cam) return; T = window.THREE; cam = new T.PerspectiveCamera(72, 1, .12, 1800); cam.rotation.order = 'YXZ';
-    if (App.state.light === undefined && noGPU()) { App.state.light = true; App.save(); }
+    World.soft = soft = noGPU();
     try {
-      gl = new T.WebGLRenderer({ canvas: $('gl'), antialias: !App.state.light, powerPreference: 'high-performance' });
+      gl = new T.WebGLRenderer({ canvas: $('gl'), antialias: !soft, powerPreference: 'high-performance' });
       gl.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id); // 가까운 것부터 그린다. 뒤에 가려질 곳을 칠하지 않아 느린 기기에서 약 30% 빠르다
       gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.12;
     } catch (e) { gl = null; }
@@ -38,11 +43,11 @@
   function noGPU() {
     try { const c = document.createElement('canvas').getContext('webgl'), i = c.getExtension('WEBGL_debug_renderer_info'), n = c.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : c.RENDERER); const x = c.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(n); } catch (e) { return false; }
   }
-  /** 화면 1칸에 그릴 점의 수. '가벼운 화면'에서는 전체가 90만 점을 넘지 않게 한다 */
-  const dots = (w, h) => Math.min(devicePixelRatio || 1, App.state.light ? Math.min(1, Math.sqrt(9e5 / (w * h))) : w * h > 1.4e6 ? 1.25 : 1.6) * quality;
+  /** 화면 1칸에 그릴 점의 수. 느린 기기에서는 전체가 210만 점(1920×1080)을, 그래픽 장치도 없으면 100만 점('선명하게'는 150만 점)을 넘지 않게 한다 */
+  const dots = (w, h, q) => Math.min(devicePixelRatio || 1, light() ? Math.min(1, Math.sqrt((!soft ? 2.1e6 : gfx() === 'sharp' ? 1.5e6 : 1e6) / (w * h))) : w * h > 1.4e6 ? 1.25 : 1.6) * q;
   function resize() {
     const v = $('visor'), w = v.clientWidth, h = v.clientHeight; if (!w || !h) return; const was = Hud.compact; Hud.fit(w, h); if (was !== Hud.compact && s) hud();
-    frame(w, h - (Hud.compact ? $('hBar').offsetHeight || 52 : 0)); if (!cam) return; if (gl) { gl.setPixelRatio(dots(w, h)); gl.setSize(w, h, false); }
+    frame(w, h - (Hud.compact ? $('hBar').offsetHeight || 52 : 0)); if (!cam) return; if (gl) { gl.setPixelRatio(dots(w, h, P.q)); gl.setSize(w, h, false); }
     cam.aspect = w / h; cam.fov = cam.base = w < h ? 84 : 72; cam.updateProjectionMatrix(); if (world && gl) gl.render(world.scene, cam);
   }
   /** 고글 테두리: 발표자료 화면처럼 위는 살짝 볼록하고 아래 가운데가 올라온 모양 */
@@ -62,10 +67,11 @@
   function clear() { if (world) { world.dispose(); world = null; } mapBase = null; }
 
   /* ── 게임 설정: 기기에 저장하고 바로 적용한다. 첫 화면과 브리핑 창에 같은 것이 나온다 ── */
-  const PREFS = [['calm', '연출 차분하게', '흔들림과 번쩍임을 끄고 사이렌과 폭발음을 작게 해요'], ['light', '가벼운 화면', '그림을 단순하게 그려요. 느린 컴퓨터에서 켜면 더 부드러워요'], ['big', '글씨 크게', '훈련 화면과 배우기 화면의 글자를 키워요'], ['two', '두 손 조작(터치)', '원을 옆으로 밀면 옆으로 걸어요. 끄면 한 손으로 걷고 돌 수 있어요']];
-  const prefs = short => `<div class="prefs">${PREFS.filter(([k]) => !short || k !== 'two').map(([k, name, how]) => `<label title="${how}"><input type="checkbox" data-p="${k}"${App.state[k] ? ' checked' : ''}><span>${name}${short ? '' : `<small>${how}</small>`}</span></label>`).join('')}</div>`;
-  function applyPrefs() { Snd.soft = calm(); document.body.classList.toggle('bigtext', !!App.state.big); if (world) world.setLight(!!App.state.light); }
-  addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.p; if (!k) return; App.state[k] = e.target.checked; App.save(); if (k === 'light') { quality = 1; took = []; } applyPrefs(); if (k === 'light') resize(); });
+  const PREFS = [['calm', '연출 차분하게', '흔들림과 번쩍임을 끄고 사이렌과 폭발음을 작게 해요'], ['big', '글씨 크게', '훈련 화면과 배우기 화면의 글자를 키워요'], ['two', '두 손 조작(터치)', '원을 옆으로 밀면 옆으로 걸어요. 끄면 한 손으로 걷고 돌 수 있어요']];
+  const GFX = [['auto', '자동'], ['sharp', '선명하게'], ['smooth', '부드럽게']];
+  const prefs = short => `<div class="prefs">${PREFS.filter(([k]) => !short || k !== 'two').map(([k, name, how]) => `<label title="${how}"><input type="checkbox" data-p="${k}"${App.state[k] ? ' checked' : ''}><span>${name}${short ? '' : `<small>${how}</small>`}</span></label>`).join('')}<label class="gfx"><span>화질</span><select data-p="gfx">${GFX.map(([v, name]) => `<option value="${v}"${gfx() === v ? ' selected' : ''}>${name}</option>`).join('')}</select>${short ? '' : '<small>자동은 기기에 맞춰요. 흐리면 선명하게, 끊기면 부드럽게를 골라요</small>'}</label></div>`;
+  function applyPrefs() { Snd.soft = calm(); document.body.classList.toggle('bigtext', !!App.state.big); if (world) world.setLight(light()); }
+  addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.p; if (!k) return; App.state[k] = k === 'gfx' ? e.target.value : e.target.checked; if (k === 'gfx') App.state.slow = 0; App.save(); if (k === 'gfx') P.reset(e.target.value === 'smooth' ? .75 : 1); applyPrefs(); if (k === 'gfx') resize(); });
 
   /* ── 첫 화면: 멈춘 그림 한 장(img/home.webp)이라 3D 파일을 기다리지 않는다 ── */
   function home() {
@@ -117,7 +123,7 @@
   /** 3D 세상을 세우고 사람들을 놓는다 */
   function build() {
     world = World.build(lv, gl); world.setXR(true, true); world.setGoal(s.goal); s.team.forEach((t, k) => { t.m = world.addPerson('abc'[k], t.x, t.z, k * 2 + 1, ['nervous', 'look', 'phone'][k]); });
-    world.setGuide(s.guide); world.startCrowd(s.goal); world.scatter(s.guide); world.onSpark = v => Snd.spark(v); world.setLight(!!App.state.light); took = []; hudInit();
+    world.setGuide(s.guide); world.startCrowd(s.goal); world.scatter(s.guide); world.onSpark = v => Snd.spark(v); world.setLight(light()); P.start(); resize(); hudInit();
   }
   function leave() { s = null; Snd.quiet(); hush(); closePanel(); App.go('home'); }
   /** 게임 속 초를 가상 시간(분)으로 */
@@ -454,12 +460,13 @@
   }
 
   /* ── 화면 반복 ── */
-  /** 느린 기기 돕기. 1.2초마다 한 장에 걸린 시간의 가운데 값을 보고, 1초에 24장이 안 되면 '가벼운 화면'으로 바꾸거나 해상도를 낮춘다. 가운데 값이라서 잠깐 멈칫한 것에는 바뀌지 않는다.
-      사람이 '가벼운 화면'을 직접 껐으면(false) 다시 켜지 않고 해상도만 낮춘다. 화면 배치와 선량 계산은 그대로다 */
+  /** 느린 기기 돕기(js/pace.js). 해상도를 조금씩 맞추고, 하한까지 낮춰도 느리면 단순한 재질로 바꾼다. 화면 배치와 선량 계산은 그대로다 */
   function pace(d) {
-    if (!s || s.mode !== 'play' || !Game.adapt) { took = []; return; } took.push(Math.min(d, 1)); if (took.length < 5 || took.reduce((a, b) => a + b, 0) < 1.2) return;
-    const mid = took.sort((a, b) => a - b)[took.length >> 1]; took = []; if (mid <= .042) return;
-    if (App.state.light === undefined && (mid > .06 || quality < .7)) { App.state.light = true; App.save(); world.setLight(true); resize(); } else if (quality > .4) { quality = Math.max(.4, quality * Math.max(.6, Math.min(.85, Math.sqrt(.033 / mid)))); resize(); }
+    if (!s || s.mode !== 'play' || !Game.adapt) { P.start(); return; } const v = $('visor'), k = gfx(), on = light();
+    const r = P.feed(d, { light: on, limit: k === 'smooth' ? .038 : .048, floor: k === 'sharp' ? 1 : k === 'smooth' ? .5 : on ? (soft ? .75 : .6) : Math.min(1, 1 / dots(v.clientWidth, v.clientHeight, 1)) }); if (!r) return;
+    if (r === 'light') { App.state.slow = App.state.slow ? 2 : 1; App.save(); world.setLight(true); P.reset(1); }
+    else if (r === 'easy') { if (App.state.slow === 1 && k !== 'smooth') { App.state.slow = -1; App.save(); } return; } // 잘못 짚었을 때: 다음 단계부터 원래 재질로 돌아간다. 또 느리면 2가 되어 바뀌지 않는다
+    resize();
   }
   function loop(t) { raf = requestAnimationFrame(loop); const d = Math.max(0, (t - last) / 1000 || 0), n = Math.max(1, Math.ceil(Math.min(.4, d) / .05)); last = t; pace(d); for (let i = 0; i < n; i++) tick(Math.min(.4, d) / n); /* 화면이 느려도 게임 속 시간은 제대로 흐르게 짧게 나눠 여러 번 계산한다 */ if (gl && world) gl.render(world.scene, cam); }
   function pause(p) { if (p === paused) return; paused = p; if (p) { cancelAnimationFrame(raf); keys.clear(); Snd.quiet(); hush(); s = null; closePanel(); clear(); $('hud').hidden = true; } else { last = performance.now(); raf = requestAnimationFrame(loop); } }

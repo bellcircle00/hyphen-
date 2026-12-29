@@ -5,9 +5,9 @@
   const App = window.App = { data: {}, state: empty(), $ };
   App.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   try { Object.assign(App.state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 저장소를 못 쓰면 기록 없이 진행 */ }
-  for (const k of ['pre', 'post']) App.state[k] = Survey.fix(App.state[k]);
+  for (const k of ['pre', 'post']) App.state[k] = Survey.fix(App.state[k]); delete App.state.light; // 예전의 '가벼운 화면' 기록. 지금은 gfx(화질)와 slow(느린 기기)를 쓴다
   App.save = () => { try { localStorage.setItem(KEY, JSON.stringify(App.state)); } catch (e) { /* 무시 */ } };
-  const KEEP = ['calm', 'big', 'two', 'light', 'view3', 'more']; // 기록을 지워도 남겨 두는 화면 설정
+  const KEEP = ['calm', 'big', 'two', 'gfx', 'slow', 'view3', 'more']; // 기록을 지워도 남겨 두는 화면 설정
   App.reset = () => { const old = App.state; App.state = empty(); for (const k of KEEP) if (k in old) App.state[k] = old[k]; App.save(); }; // 다음 사람이 화면을 옮기면 시작 전 설문부터 다시 묻는다
   /* 화면 확대 막기(터치 기기). 크기는 css의 touch-action이 막고, 사파리(아이패드, 아이폰)는 자기만의 확대 신호가 있어 따로 막는다. 이미 확대되었으면 막지 않아야 되돌릴 수 있다 */
   if (matchMedia('(any-pointer:coarse)').matches) {
