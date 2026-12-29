@@ -204,7 +204,8 @@
         ${App.deep(`<ul class="facts">${site.map(x => `<li><b>${esc(x.name)}</b> ${esc(x.more || '')}<small>출처: ${App.cites(x.source)}</small></li>`).join('')}</ul>`)}
         <p class="src">공개된 원자로(APR1400) 자료의 배치를 단순하게 만든 가상 부지예요. 특정 발전소의 도면이 아니에요. ${esc(L.text)} <a href="${esc(L.url)}" target="_blank" rel="noopener">${esc(L.name)}</a></p></section>
       <section><h2>안전 설비는 왜 여러 개일까요?</h2><p>${esc(g.lead)}</p><div class="two"><div><h3>방사성물질을 가두는 다섯 겹</h3><svg class="onion" viewBox="0 0 240 200" role="img" aria-label="연료 알갱이부터 격납건물 바깥벽까지 다섯 겹의 방벽">${[92, 76, 58, 40, 22].map((r, i) => `<circle cx="120" cy="100" r="${r}" fill="${['#2b353a', '#3a474e', '#4a5a62', '#7b5a45', '#ff6a35'][i]}" stroke="#dbe3e6" stroke-width="2"/><text x="120" y="${100 - r + (i === 4 ? 27 : 13)}">${5 - i}</text>`).join('')}</svg><ol class="steps">${g.layers.map(([, n, t]) => `<li><b>${esc(n)}</b>${esc(t)}</li>`).join('')}</ol></div>
-        <div><h3>설비를 두는 방법 세 가지</h3>${facts(g.list)}<h3 style="margin-top:26px">후쿠시마 사고에서 배운 것</h3><p>${esc(g.case)}</p><p>${esc(g.bomb)}</p></div></div>${deep(g.deep, terms(['decayheat']))}${src(g.source)}</section>`;
+        <div><h3>${esc(g.stop.title)}</h3><p>${esc(g.stop.text)}</p><h3 style="margin-top:26px">설비를 두는 방법 세 가지</h3>${facts(g.list)}</div>
+        <div><h3>TMI 사고에서 배운 것</h3><p>${esc(g.tmi)}</p></div><div><h3>후쿠시마 사고에서 배운 것</h3><p>${esc(g.case)}</p><p>${esc(g.bomb)}</p></div></div>${deep(g.deep, terms(['decayheat', 'trip']))}${src(g.source)}</section>`;
     },
     run() { Game.siteMap($('cvP')); const S = D().power.steps; let n = 0; $('pw').classList.toggle('still', calm()); pick('pSeg', i => { n = i; const s = S[i]; $('pw').dataset.on = i + 1; $('pA').textContent = `${i + 1}. ${s.name} (${s.at})`; $('pT').textContent = s.text; $('pN').textContent = i < S.length - 1 ? '다음 단계' : '처음부터 보기'; }); $('pN').onclick = () => $('pSeg').querySelectorAll('button')[(n + 1) % S.length].click(); }
   };
@@ -226,5 +227,5 @@
   TAB.myth = { html: () => { const m = D().myth, fact = x => x.quote ? [App.data.actions.notice.medicine] : x.right; return `<section><h2>오해 vs 사실</h2><p>${esc(m.lead)}</p><ol class="myths">${m.list.map(x => `<li id="m-${x.id}"><div class="wrong"><b>오해</b><p>“${esc(x.wrong)}”</p></div><div class="right"><b>사실</b>${fact(x).map(t => `<p>${esc(t)}</p>`).join('')}</div>${src(x.source)}</li>`).join('')}</ol></section>`; } };
 
   TAB.ask = { html: () => { const words = Object.keys(App.data.terms).filter(k => k[0] !== '_'); return `<section><h2>자주 묻는 질문</h2><p>${esc(D().faqNote)}</p><div class="faq">${D().faq.map(f => `<details class="fold"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p>${f.deep ? deep(f.deep) : ''}${src(f.source)}</details>`).join('')}</div></section>
-    <section><h2>낱말 풀이</h2><p>궁금한 낱말을 누르면 쉬운 설명이 나와요.</p>${terms(words.filter(k => !App.data.terms[k].ai))}${App.deep(`<p>'더 알아보기: 원자력과 AI' 화면에 나오는 낱말이에요.</p>${terms(words.filter(k => App.data.terms[k].ai))}`)}</section>`; } };
+    <section><h2>낱말 풀이</h2><p>궁금한 낱말을 누르면 쉬운 설명이 나와요.</p>${terms(words)}</section>`; } };
 })();

@@ -41,39 +41,11 @@
     return { x: dx * c + dy * s, y: -dx * s + dy * c };
   }
 
-  /* ── 센서 지도: 바람 방향을 짐작하는 신경망(CNN)의 입력 ──
-     웹(js/ai.js)과 학습 데이터(ml/make_plume_maps.mjs)가 이 함수를 함께 쓴다. 그래야 배운 지도와 화면의 지도가 같은 방법으로 만들어진다 */
+  /* '바람과 대피' 화면의 기준 */
   const REF = peak({ Q: 1, u: 1, H: 50, cls: 'D' }, 5000).c; // 상대 농도 100의 기준: 풍속 1 m/s, 안정도 D, 높이 50 m일 때 가장 진한 곳
   const SCALE = [.05, 100];                                  // 화면의 지도에 색을 칠하는 범위(상대 농도)
-  const MAP = { n: 16, cell: 250, part: 5 };                 // 16×16칸, 한 칸 250 m(전체 4 km), 칸마다 5×5곳을 계산해 평균한다
 
-  /** 칸마다의 상대 농도. list: 방출 [{ Q, u, H, cls, toDeg, x, y }], x·y는 지도 가운데에서 동쪽·남쪽으로 벗어난 거리(m). 첫 줄이 북쪽이다 */
-  function grid(list) {
-    const { n, cell, part } = MAP, out = new Float64Array(n * n);
-    for (const s of list) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      let sum = 0;
-      for (let a = 0; a < part; a++) for (let b = 0; b < part; b++) {
-        const w = toWind((c - n / 2 + (b + .5) / part) * cell - s.x, (r - n / 2 + (a + .5) / part) * cell - s.y, s.toDeg);
-        sum += conc(s, w.x, w.y);
-      }
-      out[r * n + c] += sum / (part * part) / REF * 100;
-    }
-    return out;
-  }
-
-  /** 센서가 잰 값으로 바꾼다: 칸마다 ±20% 안에서 흔들리고, 열에 하나는 빠져 0이 된다. 그다음 log₁₀을 취해 SCALE의 아래 끝을 0, 위 끝을 1로 맞춘다.
-      rnd: 0~1의 난수를 내는 함수 */
-  function sense(map, rnd) {
-    const lo = Math.log10(SCALE[0]), hi = Math.log10(SCALE[1]);
-    return Array.from(map, v => { const shake = .8 + .4 * rnd(), lost = rnd() < .1; return lost || !(v > 0) ? 0 : Math.min(1, Math.max(0, (Math.log10(v * shake) - lo) / (hi - lo))); });
-  }
-
-  /** 씨앗을 정하면 늘 같은 차례로 나오는 난수(mulberry32) */
-  function random(seed) {
-    return () => { seed = seed + 0x6D2B79F5 | 0; let a = Math.imul(seed ^ seed >>> 15, 1 | seed); a = a + Math.imul(a ^ a >>> 7, 61 | a) ^ a; return ((a ^ a >>> 14) >>> 0) / 4294967296; };
-  }
-
-  const api = { SIGMA, conc, peak, toWind, REF, SCALE, MAP, grid, sense, random };
+  const api = { SIGMA, conc, peak, toWind, REF, SCALE };
   root.Plume = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

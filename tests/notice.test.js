@@ -35,5 +35,5 @@ test('글자는 14 px보다 작게 쓰지 않고(그림 속 글자는 빼고), �
 });
 test('화면 요소의 이름(id)이 파일 사이에서 겹치지 않는다', () => {
   const where = {}; for (const f of ['index.html', ...fs.readdirSync(path.join(__dirname, '../js')).map(f => 'js/' + f)]) for (const m of read(f).matchAll(/\bid="([A-Za-z]\w*)"/g)) (where[m[1]] = where[m[1]] || new Set()).add(f);
-  const same = Object.entries(where).filter(([, s]) => s.size > 1).map(([k, s]) => k + ': ' + [...s].join(', ')); assert.deepEqual(same.sort(), ['cvR: js/ai.js, js/learn.js', 'pNext: js/cards.js, js/game.js', 'rR: js/ai.js, js/learn.js']); // 이 셋은 서로 다른 화면에 번갈아 들어가서 함께 있지 않다
+  const same = Object.entries(where).filter(([, s]) => s.size > 1).map(([k, s]) => k + ': ' + [...s].join(', ')); assert.deepEqual(same.sort(), ['pNext: js/cards.js, js/game.js']); // 이 둘은 번갈아 나와서 함께 있지 않다
 });

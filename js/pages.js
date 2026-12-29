@@ -23,7 +23,7 @@
 
   /* ── ③ 바람과 대피 ── */
   const W8 = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
-  /** 바람의 이름. 불어오는 쪽을 말한다: 315° → 북서풍. #ai 화면도 함께 쓴다 */
+  /** 바람의 이름. 불어오는 쪽을 말한다: 315° → 북서풍. */
   Pages.windName = from => `${W8[Math.round(from / 45) % 8]}풍 (${from}°)`;
   Pages.wind = () => {
     const o = { from: 315, u: 3, cls: 'D', hx: 2.6, hy: 1.9 }, SPAN = 10; // 지도 가로 10 km
@@ -38,7 +38,7 @@
       ${App.deep(`<p>높이 50 m에서 나온 연기가 바람을 타고 퍼질 때, 땅 가까이의 진하기를 가우시안 플룸 모델로 계산했어요. 100은 풍속 1 m/s, 안정도 D일 때 가장 진한 곳의 값이에요.</p><p>날씨의 A~F는 공기가 위아래로 섞이는 정도, 곧 대기안정도예요. 지형과 건물, 비, 바람의 변화는 넣지 않았어요.</p><p>집 안 농도의 비율은 일본에서 잰 예예요. 집과 날씨에 따라 달라요. 출처: ${App.cites('env-indoor')}</p><p class="terms">${['plume', 'stability'].map(k => App.term(k)).join('')}</p>`)}${App.quote('wind')}</section>
     <section><h2>세 가지를 바꿔 보면 보이는 것</h2><div class="three"><div><h3>바람의 방향</h3><p>같은 거리라도 바람이 불어 가는 쪽은 진하고, 옆이나 반대쪽은 옅어요. 그래서 대피 방향은 거리만으로 정하지 않아요.</p></div><div><h3>바람의 빠르기</h3><p>바람이 2배 빨라지면 같은 자리의 진하기는 절반이 돼요. 대신 연기가 더 빨리 도착해요.</p></div><div><h3>날씨</h3><p>A에 가까울수록 위아래로 잘 섞여 넓게 퍼져요. F에 가까울수록 좁고 길게 뻗어요.</p></div></div>
       <h2 style="margin-top:40px">${esc(why.title)}</h2><p>${esc(why.text)}</p>${App.deep(why.deep.map(x => `<p>${esc(x)}</p>`).join(''))}<p class="src">출처: ${App.cites(why.source)}</p>
-      <div class="row"><a class="main" href="#phone">전화 연습으로 계속</a><a class="pill" href="#ai">더 알아보기: 원자력과 AI</a></div></section>`);
+      <div class="row"><a class="main" href="#phone">전화 연습으로 계속</a></div></section>`);
     const cv = $('cvW'); let geo = null;
     const conc = (x, y) => { const w = Plume.toWind(x * 1000, y * 1000, o.from + 90); return Plume.conc({ Q: 1, u: o.u, H: 50, cls: o.cls }, w.x, w.y) / Plume.REF * 100; };
     const draw = fit(cv, .74, (g, W, H) => {
@@ -69,7 +69,7 @@
   };
 
   /* ── ④ 퀴즈와 설문 ── */
-  /** 문제를 그린다. #quiz와 #ai의 '확인 문제'가 함께 쓴다 */
+  /** 문제를 그린다 */
   Pages.questions = Q => Q.map((q, i) => `<div class="q" data-q="${i}"><h3>${i + 1}. ${esc(q.q)}</h3><div class="opts">${q.options.map((t, k) => `<button type="button" data-k="${k}">${esc(t)}</button>`).join('')}</div><div class="ex"></div></div>`).join('');
   /** box 안의 문제에 채점을 붙인다. 고르면 바로 풀이가 나오고, 다 풀면 done(맞힌 수)를 부른다 */
   Pages.answer = (box, Q, done) => {
@@ -81,7 +81,7 @@
     }); });
   };
   Pages.quiz = () => {
-    const Q = App.data.quiz.quiz.filter(q => !q.part), sv = App.data.quiz.survey;
+    const Q = App.data.quiz.quiz, sv = App.data.quiz.survey;
     body(`<section><h1>퀴즈 ${Q.length}문제</h1><p>훈련과 배우기에서 본 내용이에요. 고르면 바로 풀이가 나와요.</p>${Pages.questions(Q)}<div id="score" role="status"></div></section>
       <section><h2>마친 뒤 설문</h2><p>${App.state.pre ? '시작할 때와 같은 문항에 다시 답해 주세요. 무엇이 달라졌는지 볼 수 있어요.' : '시작 전 설문을 건너뛰어 전후 비교는 나오지 않아요. 그래도 답은 기록돼요.'}</p>${Survey.notice(sv, 'post')}<div style="max-width:800px">${Survey.form(sv, 'post')}<div class="row"><button class="main" id="pOk">답하고 내 기록 보기</button></div><p class="src" id="pErr" role="alert"></p></div></section>`);
     Pages.answer($('body'), Q, right => { App.state.quiz = right; App.state.quizOf = Q.length; App.save(); $('score').innerHTML = `<p class="big">${right} / ${Q.length}</p><p>${right < Q.length ? '틀린 문제의 풀이를 다시 읽어 보세요. ' : ''}아래 설문까지 마치면 기록이 완성돼요.</p>`; });

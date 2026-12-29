@@ -30,12 +30,12 @@
       <li>청색비상: 영향이 부지 안에 머무는 단계. 흩어진 팀원을 부르고 멀리 돌아 집결장소로 가요.</li>
       <li>적색비상: 부지 밖까지 영향이 갈 수 있는 단계. 바람이 바뀌면 안내를 따라 길을 바꾸고 오염검사를 받아요.</li>
     </ol>
-    <p>체력이나 게임 오버는 없어요. 받은 양을 줄였는지, 할 일을 마쳤는지, 가족의 전화에 행동요령대로 답했는지를 별 세 개로 평가해요. 그 밖에 방사선 바로 알기(방사선이란, 양과 단위, 몸에 미치는 영향, 받는 양 줄이기, 원자력발전소, 비상 때 행동, 자주 묻는 질문), 바람과 대피, 전화 연습, 퀴즈와 설문 화면이 있어요. 더 알아보기 화면에서는 원자력과 AI를 다뤄요(원자로를 언제 멈출까, 원자로를 꺼도 남는 열, 사고를 알아맞히는 AI, 연기 지도에서 방향 읽기, 원자로 출력 맞추기).</p>
+    <p>체력이나 게임 오버는 없어요. 받은 양을 줄였는지, 할 일을 마쳤는지, 가족의 전화에 행동요령대로 답했는지를 별 세 개로 평가해요. 그 밖에 방사선 바로 알기(방사선이란, 양과 단위, 몸에 미치는 영향, 받는 양 줄이기, 원자력발전소, 비상 때 행동, 자주 묻는 질문), 바람과 대피, 전화 연습, 퀴즈와 설문 화면이 있어요.</p>
     <h2>자세한 내용</h2>
     <ul>
       <li><a href="README.md">README.md</a>: 규칙, 계산 방법</li>
       <li><a href="data/sources.json">출처 모음</a>, <a href="docs/sources.md">자료마다 값이 다른 까닭</a>, <a href="docs/model-review.md">계산 모델 검토서</a>(가정, 한계, 독립 시험, 확인하지 못한 것)</li>
-      <li><a href="data/intro.json">선량이 뭐예요? 30초 설명</a>, <a href="data/learn.json">배우기 화면의 글</a>, <a href="data/scenario.json">이야기와 전화 문제</a>, <a href="data/actions.json">행동요령</a>, <a href="data/doses.json">선량 비교</a>, <a href="data/terms.json">용어 풀이</a>, <a href="data/aipage.json">원자력과 AI의 글</a>, <a href="data/quiz.json">퀴즈와 설문</a>, <a href="data/levels.json">단계별 설정</a></li>
+      <li><a href="data/intro.json">선량이 뭐예요? 30초 설명</a>, <a href="data/learn.json">배우기 화면의 글</a>, <a href="data/scenario.json">이야기와 전화 문제</a>, <a href="data/actions.json">행동요령</a>, <a href="data/doses.json">선량 비교</a>, <a href="data/terms.json">용어 풀이</a>, <a href="data/quiz.json">퀴즈와 설문</a>, <a href="data/levels.json">단계별 설정</a></li>
       <li><a href="docs/code-guide.md">코드 설명</a></li>
     </ul>
     <p>훈련 속 사고와 선량은 모두 가상이고, 실제 경보 시스템이 아니에요. 만든 사람: 한양대학교 원자력공학과 동아리 HYPHEN 소속 김종원.</p>
@@ -88,7 +88,7 @@
     <div class="intro">
       <h1>방사선 비상 대피 훈련</h1>
       <p>XR 고글을 쓰면 보이지 않던 방사선이 보여요. 먼저 평상시 발전소를 둘러봐요. 그다음 가상의 사고에서 비상 단계마다 무엇을 할지 걸어서 배워요.</p>
-      <div class="go"><button id="bStart" class="main">훈련 시작</button><a class="pill" href="#learn">방사선 바로 알기</a><a class="pill" href="#wind">바람과 대피</a><a class="pill" href="#phone">전화 연습</a><a class="pill" href="#quiz">퀴즈</a><a class="pill" href="#ai">더 알아보기: 원자력과 AI</a></div>
+      <div class="go"><button id="bStart" class="main">훈련 시작</button><a class="pill" href="#learn">방사선 바로 알기</a><a class="pill" href="#wind">바람과 대피</a><a class="pill" href="#phone">전화 연습</a><a class="pill" href="#quiz">퀴즈</a></div>
       <p class="note">청색·적색비상 훈련에는 사이렌과 폭발음, 화면 흔들림이 나와요. '연출 차분하게'를 켜면 흔들림과 번쩍임이 나오지 않아요. 실제 상황에서는 관계 기관의 공식 안내를 따라야 해요.</p>
       <div id="homePrefs"></div>
     </div>
@@ -103,7 +103,7 @@
 <!-- 배우기 화면들 -->
 <div id="page" hidden>
   <header><a class="logo" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17" stroke="currentColor" stroke-width="4"/></svg>HYPHEN</a>
-    <nav><a href="#home">상황 훈련</a><a href="#learn">방사선 바로 알기</a><a href="#wind">바람과 대피</a><a href="#phone">전화 연습</a><a href="#quiz">퀴즈</a><a href="#record">내 기록</a><a href="#ai">더 알아보기: 원자력과 AI</a></nav></header>
+    <nav><a href="#home">상황 훈련</a><a href="#learn">방사선 바로 알기</a><a href="#wind">바람과 대피</a><a href="#phone">전화 연습</a><a href="#quiz">퀴즈</a><a href="#record">내 기록</a></nav></header>
   <article id="body"></article>
   <footer><p class="must" id="program">본 프로그램은 방사선과 원자력 비상시 행동요령을 이해하기 위한 교육용 시뮬레이션입니다. 실제 방사선 비상 상황의 예측이나 판단을 대신하지 않으며, 실제 상황에서는 관계 기관의 공식 안내를 따라야 합니다.</p><h2>만든 사람</h2><p>한양대학교 원자력공학과 동아리 HYPHEN 소속 김종원이 만들었어요. 방사선을 지나치게 무섭게도 가볍게도 그리지 않고 정확하게 알리고 싶었어요.</p><p class="src">훈련 속 사고와 선량은 모두 가상이고, 실제 경보 시스템이 아니에요. 비교 수치와 행동요령에는 출처를 적었어요. <a href="#sources">출처 모음</a>에서 모두 볼 수 있어요. 3D 라이브러리 three.js(MIT), 사람 모델과 동작 Microsoft Rocketbox(MIT)와 CMU Motion Capture Database.</p></footer>
 </div>
@@ -138,9 +138,6 @@
 <script src="js/learn.js"></script>
 <script src="js/share.js"></script>
 <script src="js/pages.js"></script>
-<script src="js/nn.js"></script>
-<script src="js/reactor.js"></script>
-<script src="js/ai.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

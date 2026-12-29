@@ -14,6 +14,11 @@ test('플룸: 풍속 2배면 농도 1/2, 좌우 대칭, 바람 위쪽은 0', () 
   near(Plume.conc({ ...o, u: 4 }, 800, 0) / Plume.conc(o, 800, 0), 0.5);
   assert.equal(Plume.conc(o, 800, 50), Plume.conc(o, 800, -50)); assert.equal(Plume.conc(o, -10, 0), 0);
 });
+test('화면이 부르는 계산이 모두 있다: 계산 파일을 정리하다가 쓰는 것을 지우지 않게 한다', () => {
+  const fs = require('node:fs'), dir = require('node:path').join(__dirname, '../js/'); let n = 0;
+  for (const f of fs.readdirSync(dir)) for (const [, m, k] of fs.readFileSync(dir + f, 'utf8').matchAll(/\b(Plume|Dose|Route|Jump)\.([A-Za-z]\w*)/g)) { n++; assert.ok({ Plume, Dose, Route, Jump }[m][k] !== undefined, `${f}: ${m}.${k}`); }
+  assert.ok(n > 40, n); near(Plume.conc({ Q: 1, u: 1, H: 50, cls: 'D' }, Plume.peak({ Q: 1, u: 1, H: 50, cls: 'D' }, 5000).x, 0), Plume.REF);
+});
 test('플룸: σy만큼 옆으로 가면 중심의 e^-0.5', () => {
   const o = { Q: 1, u: 2, H: 0, cls: 'C' }; near(Plume.conc(o, 500, Plume.SIGMA.C.y(500)) / Plume.conc(o, 500, 0), Math.exp(-0.5));
 });

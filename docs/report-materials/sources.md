@@ -2,7 +2,7 @@
 
 `data/sources.json`에서 자동으로 만든 표다. 고칠 때는 JSON을 고치고 `node docs/report-materials/make-sources.mjs`를 돌린다.
 
-- 기관 자료 73개(기관과 기관의 부서 17곳), 수업자료 2개
+- 기관 자료 72개(기관과 기관의 부서 17곳), 수업자료 2개
 - 웹 자료는 확인한 날에 원문을 직접 열어 화면의 글과 숫자를 대조했다.
 - 같은 내용의 쉬운 화면은 앱의 "출처 모음"(#sources)이다.
 
@@ -36,7 +36,7 @@
 | 19 | 국제원자력기구(IAEA) | [Actions to Protect the Public in an Emergency due to Severe Conditions at a Light Water Reactor(EPR-NPP) 6·13쪽](https://www-pub.iaea.org/MTCD/Publications/PDF/EPR-NPP_PPA_web.pdf) | 2013 | **보호 조치** 바람 방향만이 아니라 모든 방향에서 보호 조치를 하는 까닭 | 2026-12-26 |
 | 20 | 국제방사선방호위원회(ICRP) | [ICRP Publication 103(초록)](https://www.icrp.org/publication.asp?id=ICRP%20Publication%20103) | 2007 | **방호의 원칙** 방호의 세 원칙. 전문은 열지 못하고 초록만 확인했어요 | 2026-12-26 |
 
-## 다른 나라의 정부 기관 (53개)
+## 다른 나라의 정부 기관 (52개)
 
 | 번호 | 기관 | 자료 | 연도 | 어디에 썼나 | 확인한 날 |
 |---|---|---|---|---|---|
@@ -79,27 +79,26 @@
 | 57 | 미국 원자력규제위원회(NRC) | [Pressurized Water Reactors](https://www.nrc.gov/reactors/power/pwrs) | 2026 갱신 | **가압경수로** 원자로의 열로 증기를 만들고 터빈과 발전기를 돌려요. 바깥 전기가 끊기면 비상디젤발전기로 냉각수를 넣어요 | 2026-12-28 |
 | 58 | 미국 원자력규제위원회(NRC) | [Glossary: Fission](https://www.nrc.gov/education-regulatory-research/glossary/fission-fissioning) | 2026 갱신 | **핵분열** 원자핵이 쪼개지며 에너지(주로 열)가 나와요 | 2026-12-28 |
 | 59 | 미국 원자력규제위원회(NRC) | [Glossary: Control rod](https://www.nrc.gov/education-regulatory-research/glossary/control-rod) | 2026 갱신 | **제어봉** 중성자를 흡수해 출력을 조절해요 | 2026-12-28 |
-| 60 | 미국 원자력규제위원회(NRC) | [Glossary: Scram(reactor trip)](https://www.nrc.gov/education-regulatory-research/glossary/scram) | 2026 갱신 | **원자로 정지** 제어봉을 빠르게 넣어 원자로를 갑자기 멈춰요 | 2026-12-28 |
-| 61 | 미국 원자력규제위원회(NRC) | [Glossary: Decay heat](https://www.nrc.gov/education-regulatory-research/glossary/decay-heat) | 2026 갱신 | **붕괴열** 원자로를 멈춘 뒤에도 핵분열로 생긴 물질이 내는 열 | 2026-12-28 |
-| 62 | 미국 원자력규제위원회(NRC) | [Glossary: Steam generator](https://www.nrc.gov/education-regulatory-research/glossary/steam-generator) | 2021 갱신 | **증기발생기** 원자로를 도는 물의 열을 다른 물에 넘겨요 | 2026-12-28 |
-| 63 | 미국 원자력규제위원회(NRC) | [Backgrounder on Steam Generator Tube Issues](https://www.nrc.gov/regulations-legislation/fact-sheets-brochures/backgrounder-on-steam-generator-tube-issues) | 2026 갱신 | **증기발생기의 관** 관이 새면 방사성물질이 증기 쪽으로 넘어갈 수 있어요 | 2026-12-28 |
+| 60 | 미국 원자력규제위원회(NRC) | [Glossary: Moderator temperature coefficient of reactivity](https://www.nrc.gov/education-regulatory-research/glossary/moderator-temperature-coefficient-of-reactivity) | 2021 갱신 | **물의 온도와 핵분열** 물이 뜨거워지면 핵분열이 줄어 원자로를 안정되게 해요 | 2026-12-29 |
+| 61 | 미국 원자력규제위원회(NRC) | [Glossary: Scram(reactor trip)](https://www.nrc.gov/education-regulatory-research/glossary/scram) | 2026 갱신 | **원자로 정지** 제어봉을 빠르게 넣어 원자로를 갑자기 멈춰요. 자동으로도, 운전원이 직접도 해요 | 2026-12-28 |
+| 62 | 미국 원자력규제위원회(NRC) | [Glossary: Decay heat](https://www.nrc.gov/education-regulatory-research/glossary/decay-heat) | 2026 갱신 | **붕괴열** 원자로를 멈춘 뒤에도 핵분열로 생긴 물질이 내는 열 | 2026-12-28 |
+| 63 | 미국 원자력규제위원회(NRC) | [Glossary: Steam generator](https://www.nrc.gov/education-regulatory-research/glossary/steam-generator) | 2021 갱신 | **증기발생기** 원자로를 도는 물의 열을 다른 물에 넘겨요 | 2026-12-28 |
 | 64 | 미국 원자력규제위원회(NRC) | [Glossary: Containment structure](https://www.nrc.gov/education-regulatory-research/glossary/containment-structure) | 2026 갱신 | **격납건물** 사고 때 방사성물질이 나가지 않게 원자로를 감싼 철근 콘크리트 건물 | 2026-12-28 |
-| 65 | 미국 원자력규제위원회(NRC) | [Glossary: Loss of coolant accident (LOCA)](https://www.nrc.gov/education-regulatory-research/glossary/loss-of-coolant-accident-loca) | 2023 갱신 | **냉각재상실사고** 냉각수가 채우는 것보다 빨리 새는 사고 | 2026-12-28 |
-| 66 | 미국 원자력규제위원회(NRC) | [Backgrounder on the Three Mile Island Accident](https://www.nrc.gov/regulations-legislation/fact-sheets-brochures/backgrounder-on-the-three-mile-island-accident) | 2026 갱신 | **TMI 사고** 연료 일부가 녹았으나 밖으로 나온 양은 아주 적었어요 | 2026-12-28 |
-| 67 | 미국 원자력규제위원회(NRC) | [Uranium Enrichment](https://www.nrc.gov/facilities-safety/fuel-cycle-facilities/uranium-enrichment) | 2026 갱신 | **연료의 농축도** 원전 연료의 우라늄-235 비율 3~5% | 2026-12-28 |
-| 68 | 미국 원자력규제위원회(NRC) | [Backgrounder on Dry Cask Storage of Spent Nuclear Fuel](https://www.nrc.gov/regulations-legislation/fact-sheets-brochures/backgrounder-on-dry-cask-storage-of-spent-nuclear-fuel) | 2026 갱신 | **건식저장** 꺼낸 연료를 물속에서 몇 해 식힌 뒤 마른 용기에 옮겨요 | 2026-12-28 |
-| 69 | 미국 원자력규제위원회(NRC) 공개 문서 | [ANL/NSE-21/3 An Overview of Non-LWR Vessel Cooling Systems for Passive Decay Heat Removal, PDF 15쪽(아르곤 국립연구소)](https://www.nrc.gov/docs/ML2113/ML21139A048.pdf) | 2021 | **붕괴열의 크기** 정지 직후 약 6%, 1시간 뒤 1%, 100시간 뒤 약 0.2% | 2026-12-28 |
-| 70 | 미국 원자력규제위원회(NRC) 공개 문서 | [APR1400 Chapter 7 Instrumentation and Controls, Final Safety Evaluation Report, PDF 9쪽](https://www.nrc.gov/docs/ML1821/ML18215A241.pdf) | 2019 | **넷 가운데 둘** APR1400의 보호계통은 신호 넷 가운데 둘이 울려야 원자로를 멈춰요(2-out-of-4) | 2026-12-28 |
-| 71 | 미국 원자력규제위원회(NRC) 공개 문서 | [APR1400 DCD Tier 2, 3.8.1.1.1](https://www.nrc.gov/docs/ML1328/ML13281A729.pdf) | 2013 | **APR1400의 격납건물** 격납건물 안지름 45.72 m, 벽 1.37 m | 2026-12-26 |
-| 72 | 미국 원자력규제위원회(NRC) 공개 문서 | [APR1400 DCD Tier 2, 1.2.14.4](https://www.nrc.gov/docs/ML1500/ML15006A040.pdf) | 2014 | **APR1400의 건물** 복합건물의 쓰임 | 2026-12-26 |
-| 73 | 미국 표준기술연구소(NIST) | [X-Ray Mass Attenuation Coefficients, Concrete(Ordinary)](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/concrete.html) | 적혀 있지 않음 | **콘크리트** 실제 콘크리트가 감마선을 줄이는 정도 | 2026-12-26 |
+| 65 | 미국 원자력규제위원회(NRC) | [Backgrounder on the Three Mile Island Accident](https://www.nrc.gov/regulations-legislation/fact-sheets-brochures/backgrounder-on-the-three-mile-island-accident) | 2026 갱신 | **TMI 사고** 열린 밸브가 제어실 계기에는 닫힌 것으로 나왔어요. 연료 일부가 녹았으나 밖으로 나온 양은 아주 적었어요. 그 뒤 운전원 훈련과 계기를 고쳤어요 | 2026-12-28 |
+| 66 | 미국 원자력규제위원회(NRC) | [Uranium Enrichment](https://www.nrc.gov/facilities-safety/fuel-cycle-facilities/uranium-enrichment) | 2026 갱신 | **연료의 농축도** 원전 연료의 우라늄-235 비율 3~5% | 2026-12-28 |
+| 67 | 미국 원자력규제위원회(NRC) | [Backgrounder on Dry Cask Storage of Spent Nuclear Fuel](https://www.nrc.gov/regulations-legislation/fact-sheets-brochures/backgrounder-on-dry-cask-storage-of-spent-nuclear-fuel) | 2026 갱신 | **건식저장** 꺼낸 연료를 물속에서 몇 해 식힌 뒤 마른 용기에 옮겨요 | 2026-12-28 |
+| 68 | 미국 원자력규제위원회(NRC) 공개 문서 | [ANL/NSE-21/3 An Overview of Non-LWR Vessel Cooling Systems for Passive Decay Heat Removal, PDF 15쪽(아르곤 국립연구소)](https://www.nrc.gov/docs/ML2113/ML21139A048.pdf) | 2021 | **붕괴열의 크기** 정지 직후 약 6%, 1시간 뒤 1%, 100시간 뒤 약 0.2% | 2026-12-28 |
+| 69 | 미국 원자력규제위원회(NRC) 공개 문서 | [APR1400 Chapter 7 Instrumentation and Controls, Final Safety Evaluation Report, PDF 9쪽](https://www.nrc.gov/docs/ML1821/ML18215A241.pdf) | 2019 | **넷 가운데 둘** APR1400의 보호계통은 신호 넷 가운데 둘이 울려야 원자로를 멈춰요(2-out-of-4) | 2026-12-28 |
+| 70 | 미국 원자력규제위원회(NRC) 공개 문서 | [APR1400 DCD Tier 2, 3.8.1.1.1·3.8.4.1.1](https://www.nrc.gov/docs/ML1328/ML13281A729.pdf) | 2013 | **APR1400의 격납건물과 보조건물** 격납건물 안지름 45.72 m, 벽 1.37 m. 보조건물이 격납건물을 감싸고, 그 위층에 제어실이 있어요 | 2026-12-26 |
+| 71 | 미국 원자력규제위원회(NRC) 공개 문서 | [APR1400 DCD Tier 2, 1.2.14.4](https://www.nrc.gov/docs/ML1500/ML15006A040.pdf) | 2014 | **APR1400의 건물** 복합건물의 쓰임 | 2026-12-26 |
+| 72 | 미국 표준기술연구소(NIST) | [X-Ray Mass Attenuation Coefficients, Concrete(Ordinary)](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/concrete.html) | 적혀 있지 않음 | **콘크리트** 실제 콘크리트가 감마선을 줄이는 정도 | 2026-12-26 |
 
 ## 수업에서 배운 내용 (2개)
 
 | 번호 | 기관 | 자료 | 연도 | 어디에 썼나 | 확인한 날 |
 |---|---|---|---|---|---|
-| 74 | 한양대학교 원자력공학과 | 「원자력과AI입문」 강의자료(2026 가을학기) | 2026 | 수업에서 배운 내용. 밖에서 열어 볼 수 없어 쪽 번호를 적어요 | - |
-| 75 | 한양대학교 원자력공학과 | 「원자력과AI입문」 주차별 강의자료(2026 가을학기) | 2026 | AI 모형의 설정처럼 수업에만 있는 내용. 쪽 번호는 기말 범위 해설본에 적힌 원본의 쪽수로 대조했어요 | - |
+| 73 | 한양대학교 원자력공학과 | 「원자력과AI입문」 강의자료(2026 가을학기) | 2026 | 수업에서 배운 내용. 밖에서 열어 볼 수 없어 쪽 번호를 적어요 | - |
+| 74 | 한양대학교 원자력공학과 | 「원자력과AI입문」 주차별 강의자료(2026 가을학기) | 2026 | 원자로 운전과 AI의 한계처럼 주차별 수업에서 배운 내용. 쪽 번호는 기말 범위 해설본에 적힌 원본의 쪽수로 대조했어요 | - |
 
 ## 확인 필요 (8개)
 

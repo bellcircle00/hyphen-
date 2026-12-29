@@ -50,7 +50,7 @@
   })().catch(e => { ready = null; throw e; });
 
   /* ── 화면 전환 ── */
-  const PAGES = ['learn', 'wind', 'ai', 'phone', 'quiz', 'record', 'sources'];
+  const PAGES = ['learn', 'wind', 'phone', 'quiz', 'record', 'sources'];
   function route() {
     Intro.hide(); Hud.hide(); const [name, sub] = (location.hash.slice(1) || 'home').replace(/[^a-z-]/g, '').split('-'), page = PAGES.includes(name);
     $('visor').hidden = !!page; $('page').hidden = !page; document.body.style.overflow = page ? '' : 'hidden';
@@ -78,7 +78,7 @@
 
   async function start() {
     try {
-      const names = ['site', 'levels', 'scenario', 'actions', 'doses', 'terms', 'quiz', 'learn', 'aipage', 'intro', 'sources'];
+      const names = ['site', 'levels', 'scenario', 'actions', 'doses', 'terms', 'quiz', 'learn', 'intro', 'sources'];
       const got = await Promise.all(names.map(n => fetch('data/' + n + '.json').then(r => { if (!r.ok) throw new Error(n); return r.json(); })));
       names.forEach((n, i) => App.data[n] = got[i]);
     } catch (e) {

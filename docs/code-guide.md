@@ -12,15 +12,13 @@
 ## 2. 파일별 역할
 | 하는 일 | 파일 |
 |---|---|
-| 글과 숫자(코드를 몰라도 고칠 수 있다) | `data/scenario.json` 이야기·방송·전화, `actions.json` 행동요령, `doses.json` 비교 기준, `terms.json` 용어, `quiz.json` 퀴즈·설문, `learn.json` 배우기, `intro.json` 30초 설명 카드, `aipage.json` 원자력과 AI |
+| 글과 숫자(코드를 몰라도 고칠 수 있다) | `data/scenario.json` 이야기·방송·전화, `actions.json` 행동요령, `doses.json` 비교 기준, `terms.json` 용어, `quiz.json` 퀴즈·설문, `learn.json` 배우기, `intro.json` 30초 설명 카드 |
 | 지도와 단계 | `data/site.json` 건물 위치와 설명, `data/levels.json` 선원·바람·출발점·기준 |
 | 계산 | `js/dose.js` 선량률과 선량, `js/plume.js` 연기 퍼짐, `js/path.js` 길 찾기, `js/jump.js` 점프 |
 | 3D 화면 | `js/world.js` 건물과 색, `people.js`·`crowd.js` 사람, `crisis.js` 불·연기 연출 |
 | 진행 | `js/game.js` 조작·임무·결과, `js/notice.js` 안내 글의 차례, `js/hud.js` 휴대폰 훈련 화면, `js/pace.js` 화질 조절(느린 기기), `js/cards.js` 전화, `js/sound.js` 소리 |
 | 배우기 화면 | `js/intro.js` 30초 설명 카드, `js/learn.js` 방사선 바로 알기, `js/pages.js` 바람·전화·퀴즈·기록, `js/share.js` 결과 카드 |
 | 설문과 분석 | `js/survey.js` 전후 설문·참여번호·구글 폼 링크, `analysis/survey_analysis.py` 전후 비교와 그래프(웹에서는 돌지 않는다) |
-| 더 알아보기: 원자력과 AI | `js/ai.js` 화면과 학습 범위 감시기, `js/nn.js` 신경망 계산기, `js/reactor.js` 흉내 원자로, `data/ai/*.json` 배운 가중치 |
-| 신경망 학습(웹에서는 돌지 않는다) | `ml/common.py` 공통 함수, `decay_heat.py` 붕괴열, `diagnosis.py` 사고 진단, `make_plume_maps.mjs`와 `plume_cnn.py` 연기 방향, `make_reference.py` 시험용 기대 출력, `hyphen_ml.ipynb` Colab 노트북 |
 
 ## 3. 선량 숫자가 나오는 흐름
 ```
@@ -58,33 +56,9 @@ levels.json의 자연방사선 ──┘        │                             
 - 실제: 거리·시간·차폐·플룸의 계산식, 비교 기준(`doses.json`), 행동요령(`actions.json`). 출처를 함께 적었다.
 - 넣지 않은 것: 벽에서 튕겨 나오는 방사선, 몸 안으로 들어온 방사성물질, 방사선의 종류와 에너지 차이. 질문을 받으면 단순하게 만든 부분이라고 답하면 된다. 가정과 한계는 [model-review.md](model-review.md)에 모두 적었다.
 
-## 6. 신경망은 어떻게 만들어 화면까지 오나
-```
-ml/의 파이썬(PyTorch) ──학습──→ data/ai/이름.json ──화면을 열 때 읽기──→ js/nn.js ──답──→ js/ai.js
- 데이터 만들기, 가장 좋은            가중치, 학습 범위,                     곱하고 더하는          그래프, 확률 막대,
- 때의 손잡이 고르기                 잰 성능(meta)                        계산(순전파)만         학습 범위 감시기
-```
-
-- 웹은 배우지 않는다. 배운 숫자(가중치)를 읽어 곱하고 더하기만 한다. 그래서 외부 라이브러리가 필요 없고, 세 파일을 합쳐도 50 KB가 안 된다.
-- 화면에 적힌 정확도와 오차는 `meta`에 저장된 값이다. 글(`aipage.json`)의 `{빈칸}`을 이 값으로 채우므로, 다시 학습하면 화면의 숫자도 따라 바뀐다.
-- **감시기**는 두 가지를 본다. 입력이 배운 최솟값과 최댓값을 벗어났는지(`NN.outside`), 값은 범위 안이어도 배운 데이터의 무리에서 멀리 떨어졌는지(`NN.distance`). 낯선 입력을 찾는 장치이지 틀린 답을 찾는 장치가 아니다.
-- 원자로 출력 맞추기(`js/reactor.js`)는 신경망이 아니라 식이다. 강의자료 14주차의 48초, 66.6%, 81%가 다시 나오도록 상수를 정했다.
-
-### 다시 학습하고 내보내기
-설치는 [ml/README.md](../ml/README.md)에 있다. 학습 스크립트는 끝나면 스스로 `data/ai/`의 파일을 새로 쓴다.
-
-| 바꾼 것 | 다시 돌릴 것 | 새로 써지는 파일 |
-|---|---|---|
-| 붕괴열 신경망 | `python ml/decay_heat.py` | `data/ai/decay.json` |
-| 사고 진단 신경망이나 합성 데이터 | `python ml/diagnosis.py` | `data/ai/diagnosis.json` |
-| CNN, 또는 `js/plume.js`의 식 | `python ml/plume_cnn.py`(Node.js도 필요하다) | `data/ai/plume.json` |
-| `js/nn.js`의 계산 | `python ml/make_reference.py` | `ml/out/reference.json`(시험용) |
-
-씨앗(난수의 시작값)을 0으로 고정해 두었으므로 같은 컴퓨터와 같은 판의 PyTorch에서는 같은 결과가 나온다. 판이 다르면 숫자가 조금 달라질 수 있다. 어느 쪽이든 아래 시험을 꼭 돌린다.
-
-## 7. 값을 바꾼 뒤에는
+## 6. 값을 바꾼 뒤에는
 ```bash
 node --test tests/*.test.js
 ```
-`plain.test.js`는 바로 보이는 글이 쉬운지(50자, '~요'체, 식은 접은 곳에만) 본다. `nn.test.js`는 웹의 계산기가 파이썬과 같은 답을 내는지, `ai.test.js`는 원자력과 AI 화면의 숫자와 감시기를, `reactor.test.js`는 흉내 원자로가 강의의 값을 다시 내는지 본다.
+`plain.test.js`는 바로 보이는 글이 쉬운지(50자, '~요'체, 식은 접은 곳에만) 본다.
 `model.test.js`는 선량률을 게임 코드와 다른 방법으로 다시 계산해 견준다. `physics.test.js`는 단계 순서대로 선량이 커지는지, 안내선을 걸어서 가도 별 기준과 집결 시간을 지킬 수 있는지, 벽 속에 놓인 것이 없는지, 백색비상에 폭발이나 뛰는 사람이 없는지, 출처가 빠지지 않았는지 확인한다.
