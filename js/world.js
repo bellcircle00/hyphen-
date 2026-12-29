@@ -263,7 +263,7 @@
   /* ── 조립: site.json의 건물 목록으로 발전소 부지 전체를 세운다 ──────────── */
   function build(lv, renderer) {
     seed = 7; const X = textures(), S = new T.Scene(), xr = new T.Group(), site = lv.site, NW = lv.w, ND = lv.d; S.add(xr);
-    const w = { scene: S, level: lv, xr, npcs: [], smoke: [], anim: [], heat: null, guide: null }, V = (a, b, c) => new T.Vector3(a, b, c), red = lv.hotUnit; Crowd.build(w, lv);
+    const w = { scene: S, level: lv, xr, npcs: [], smoke: [], anim: [], heat: null, guide: null, light: false }, V = (a, b, c) => new T.Vector3(a, b, c), red = lv.hotUnit; Crowd.build(w, lv);
     const mesh = (g, m) => { const o = new T.Mesh(g, m); S.add(o); return o; }, lamps = [];
 
     // 히트맵(R)과 벽 근처 그늘(G)을 한 장의 텍스처에 담는다(1 m = 1칸)
@@ -447,7 +447,7 @@
     w.update = (dt, t, cam, player) => {
       if (cam) {
         const d = Math.hypot(w.goalMark.position.x - cam.x, w.goalMark.position.z - cam.z), k = Math.max(w.goalMin || 2, d * .19); w.goalPanel.scale.set(k, k * 168 / 512, 1); // 멀어도 읽히게
-        const inside = lv.roofed(cam.x, cam.z); dark += ((inside ? 1 : 0) - dark) * Math.min(1, dt ? dt * 4 : 1); sun.intensity = (1 - .86 * dark) * LIT; hemi.intensity = (1.15 + .35 * dark) * LIT;
+        const inside = lv.roofed(cam.x, cam.z); dark += ((inside ? 1 : 0) - dark) * Math.min(1, dt ? dt * 4 : 1); sun.intensity = (1 - .86 * dark) * LIT; hemi.intensity = (1.15 + .35 * dark) * LIT * (w.light ? 1.35 + .5 * dark : 1); // 가벼운 화면에는 반사와 등불이 없어서 전체 빛을 올려 밝기를 맞춘다
         if (nearAt < 0 || Math.abs(t - nearAt) > .25) { nearAt = t; near = lamps.map(l => ({ l, d: Math.hypot(l.x - cam.x, l.z - cam.z) })).filter(o => o.d < 45).sort((a, b) => a.d - b.d).slice(0, 4); }
         pool.forEach((p, i) => { const o = near[i]; if (!o) { p.intensity = 0; return; } const l = o.l; p.position.set(l.x, l.y, l.z); p.color.set(l.c); p.distance = l.d; p.intensity = l.i * (l.hot ? .55 + .45 * Math.sin(t * 3.4 + i * 2) : 1) * w.flicker(l, t); });
       }
@@ -456,7 +456,18 @@
       if (cam) { w.moveCrowd(dt, cam, player); w.crisis(dt, t, cam, dark > .5); }
       if (w.source) { const a = lv.plume.toDeg * Math.PI / 180, cx = Math.cos(a), cz = Math.sin(a); for (const s of w.smoke) { const k = (s.userData.k + t * .02) % 1, d = 230 * Math.pow(k, 1.35); s.position.set(w.source[0] + cx * d + Math.sin(k * 19) * k * 9, w.source[1] + 1 + Math.sqrt(k) * 16, w.source[2] + cz * d + Math.cos(k * 23) * k * 9); s.scale.setScalar(5.5 + k * 64); s.material.opacity = .55 * (1 - k) * Math.min(1, k * 20); } }
     };
+    /** 가벼운 화면: 반사와 등불 빛을 계산하지 않는 단순한 재질로 바꾼다. 모양, 색, 히트맵과 선량은 그대로다. 끄면 원래 재질로 돌아온다 */
+    const plain = new Map(), simple = m => {
+      if (!m.isMeshStandardMaterial) return m; if (plain.has(m)) return plain.get(m);
+      const p = new T.MeshLambertMaterial(); for (const k of ['map', 'side', 'alphaTest', 'transparent', 'opacity', 'depthWrite', 'fog', 'vertexColors', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'onBeforeCompile', 'customProgramCacheKey']) p[k] = m[k];
+      p.color.copy(m.color); p.emissive.copy(m.emissive); p.emissiveMap = m.emissiveMap; p.emissiveIntensity = m.emissiveIntensity; plain.set(m, p); return p;
+    };
+    w.setLight = on => {
+      if (on === w.light) return; w.light = on;
+      S.traverse(o => { if (o.isPointLight) o.visible = !on; if (!o.isMesh) return; if (on) { o.userData.rich = o.material; o.material = Array.isArray(o.material) ? o.material.map(simple) : simple(o.material); } else if (o.userData.rich) { o.material = o.userData.rich; delete o.userData.rich; } });
+    };
     w.dispose = () => { // 사람의 겉모양과 그림은 다음 스테이지에서도 쓰므로 남기고, 나머지는 모두 비운다
+      w.setLight(false); plain.forEach(m => m.dispose());
       S.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.dispose(); return; } if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose();
         for (const m of [].concat(o.material || [])) { if (m === guideMat) continue; if (m.map && !m.map.userData.keep && !Object.values(X).includes(m.map)) m.map.dispose(); m.dispose(); } });
       (w.own || []).forEach(t => t.dispose()); sheen.dispose(); tex.dispose();

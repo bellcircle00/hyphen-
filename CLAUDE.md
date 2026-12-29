@@ -21,6 +21,8 @@
 - AI 화면에는 "합성 데이터로 학습한 교육용 모형 · 실제 원전 판단에 쓰지 않음"과 학습 범위 감시기를 둔다. AI는 보조이고, 비상 단계 발령과 대피는 정해진 절차와 지자체 안내를 따른다고 쓴다. 정확도와 오차는 실제로 잰 값만 쓴다. `data/ai/`의 가중치는 합쳐서 100 KB를 넘기지 않는다.
 - 설문은 익명이다. 이름·연락처·학번을 묻지 않고, 답은 참여자가 구글 폼에서 직접 '제출'할 때만 밖으로 나간다(코드가 몰래 보내지 않는다). O/X 문항의 정답은 마친 뒤 설문까지 답한 뒤에만 보여 준다. 결과에는 '소규모 참고 조사'라고 적고, 가짜 데이터의 결과는 보고서에 쓰지 않는다.
 - 휴대폰 훈련 화면(폭 700 px 이하나 높이 530 px 이하)에 떠 있는 글 상자는 위쪽 한 줄과 아래쪽 안내 상자, 둘뿐이다. 새 글은 상자를 늘리지 말고 `js/game.js`의 `say()`(차례대로)나 `tell()`(먼저)로 안내 상자에 넣는다. 글자는 본문 16 px, 보조 14 px 이상, 누르는 곳은 44 px 이상, 글꼴은 기기의 것을 쓴다.
+- 터치 기기에서 화면이 확대되지 않게 한다. 새 `touch-action`은 `none`, `pan-y`, `pan-x pan-y`만 쓴다(`auto`나 `manipulation`을 쓰면 그 상자에서 확대되고 훈련 화면에서 되돌릴 수 없다).
+- 느린 기기에서는 '가벼운 화면'(`world.setLight`)이 저절로 켜진다. 재질과 해상도만 바꾸고 선량, 히트맵, 배치는 바꾸지 않는다. 화면이 느려도 게임 속 시간은 실제와 같게 흐른다(`js/game.js`의 `loop`).
 - 글은 두 겹으로 나눈다. 바로 보이는 글에는 식, 그리스 문자, 풀이 없는 전문용어를 쓰지 않는다. 식·손잡이 수·강의 쪽수 같은 깊은 내용은 데이터의 `deep`(용어는 `more`)에 넣고 `App.deep()`이 '더 자세히 (원자력공학과 수업 내용)' 안에 접어 둔다. 지우지 말고 접는다. 방송(`radio`, `calls`)과 공식 문구는 원문 그대로 둔다.
 - '더 알아보기: 원자력과 AI'(#ai)는 메뉴의 끝에 둔다. 훈련 → 배우기 → 퀴즈의 흐름에 넣지 않는다.
 - 초보자 프로젝트이므로 코드에 한국어 주석을 단다.
@@ -65,4 +67,4 @@
 
 ## 확인
 - 실행: `python -m http.server` 후 http://localhost:8000 (파일을 더블클릭하면 JSON을 읽지 못한다)
-- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `reactor.test.js`는 원자로 출력 맞추기 체험, `intro.test.js`는 30초 설명 카드의 글과 막대, `plain.test.js`는 화면 글이 쉬운지(문장 길이, '~요'체, 식은 접은 곳에만), `notice.test.js`는 안내 글의 차례와 할 일 글, 글자 크기, `sources.test.js`는 출처가 모두 목록에 있고 기관 자료가 앞에 오는지, `survey.test.js`는 설문 문항과 참여번호, 폼 링크, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다. `js/plume.js`의 식을 바꾸면 `python ml/plume_cnn.py`도 다시 돌린다). 설문 문항이나 `analysis/`를 바꾸면 `python analysis/test_analysis.py`도 돌린다
+- 검증: `node --test tests/*.test.js` (지도, 선원, 계산식, 글을 바꾸면 반드시 돌린다). `physics.test.js`는 지도와 규칙, `model.test.js`는 다른 방법으로 다시 계산한 선량과 글의 짜임, `ai.test.js`는 '원자력과 AI' 화면의 계산, `reactor.test.js`는 원자로 출력 맞추기 체험, `intro.test.js`는 30초 설명 카드의 글과 막대, `plain.test.js`는 화면 글이 쉬운지(문장 길이, '~요'체, 식은 접은 곳에만), `notice.test.js`는 안내 글의 차례와 할 일 글, 글자 크기, `sources.test.js`는 출처가 모두 목록에 있고 기관 자료가 앞에 오는지, `survey.test.js`는 설문 문항과 참여번호, 폼 링크, `device.test.js`는 화면 확대 막기와 느린 기기 돕기, `nn.test.js`는 `js/nn.js`가 파이썬과 같은 답을 내는지를 본다(`ml/`을 바꾸면 `python ml/make_reference.py`와 해당 학습 스크립트를 먼저 돌린다. `js/plume.js`의 식을 바꾸면 `python ml/plume_cnn.py`도 다시 돌린다). 설문 문항이나 `analysis/`를 바꾸면 `python analysis/test_analysis.py`도 돌린다
