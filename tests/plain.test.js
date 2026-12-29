@@ -23,7 +23,7 @@ test('식과 그리스 문자는 접어 둔 곳에만 있다', () => {
   for (const f of FILES) for (const [at, q] of shown(f)) { assert.doesNotMatch(q.replace(/µ/g, ''), /[α-ωΑ-Ω∑√]/, at + ': ' + q); if (f !== 'terms') assert.doesNotMatch(q, /[가-힣\w] = |[⁰¹²³⁴-⁹₀-₉]/, at + ': ' + q); }
 });
 test('더 자세히: 앱 전체가 같은 접는 칸을 쓰고, 지운 것이 아니라 접어 둔 것이다', () => {
-  assert.match(read('js/app.js'), /App\.deep = .*더 자세히 <small>\(원자력공학과 수업 내용\)/); assert.match(read('js/learn.js'), /App\.deep\(/); assert.match(read('js/pages.js'), /App\.deep\(/);
+  assert.match(read('js/app.js'), /App\.deep = .*<span>더 자세히<\/span>/); for (const f of ['index.html', 'js/app.js']) assert.doesNotMatch(read(f), /수업 내용\)/, f); assert.match(read('js/learn.js'), /App\.deep\(/); assert.match(read('js/pages.js'), /App\.deep\(/);
   const learn = data('learn'), n = JSON.stringify(learn).match(/"deep":\[/g).length; assert.ok(n >= 12, n); for (const k of ['units', 'rate', 'decide', 'twoKinds', 'acute', 'shelter', 'power', 'guard']) assert.ok(learn[k].deep.length, k);
 });
 test('수업 내용은 따로 모은 화면이 아니라 시설 설명과 배우기에 쉬운 말로 녹아 있다', () => {

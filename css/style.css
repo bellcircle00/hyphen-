@@ -132,7 +132,7 @@ ul,ol{list-style:none}
 .facts{display:grid;gap:9px;margin-top:14px}.facts li{padding-left:14px;border-left:3px solid rgba(255,255,255,.22);line-height:1.55}.facts b{color:#fff;margin-right:5px}.facts+p{margin-top:16px}.facts small{display:block;color:var(--mute);font-size:14px}
 #panel .fold.risk{margin-top:8px}.fold a{color:#ffb59a}.fold.risk summary{line-height:1.4}
 /* 접어 두는 깊은 내용(App.deep): 기본 화면은 쉬운 말, 식과 전문용어는 이 안에 */
-.fold.deep{max-width:920px;margin-top:20px;border:1px solid rgba(200,220,228,.28);border-radius:10px;padding:2px 16px}.fold.deep summary{line-height:1.4}.fold.deep summary small{font-weight:400;font-size:14px;color:var(--mute)}.fold.deep>div{padding:4px 0 18px}.fold.deep>div>p{margin-top:10px;max-width:46em}.fold.deep>div>h3{margin-top:26px}.fold.deep .src{margin-top:12px}.fold.deep .terms{margin-top:14px}#term .fold.deep{margin-top:14px;padding:0 12px}#term .fold.deep p{padding-bottom:12px}
+.fold.deep{max-width:920px;margin-top:20px;border:1px solid rgba(200,220,228,.28);border-radius:10px;padding:2px 16px}.fold.deep summary{line-height:1.4}.fold.deep>div{padding:4px 0 18px}.fold.deep>div>p{margin-top:10px;max-width:46em}.fold.deep>div>h3{margin-top:26px}.fold.deep .src{margin-top:12px}.fold.deep .terms{margin-top:14px}#term .fold.deep{margin-top:14px;padding:0 12px}#term .fold.deep p{padding-bottom:12px}
 .log .track small{font-size:14px}.wide+p,.lab+p{margin-top:16px}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 /* 브리핑: 몇 번째 단계인지, 나와 가족이 있는 곳, 가상 사고의 까닭과 안전 설비가 하는 일 */

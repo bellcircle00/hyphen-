@@ -35,7 +35,7 @@
   /** 용어 옆의 물음표 단추. data/terms.json의 이름을 준다 */
   App.term = (key, label) => `<button type="button" class="term" data-term="${key}">${App.esc(label || App.data.terms[key].name)}<i aria-hidden="true">?</i><span class="sr"> 뜻 보기</span></button>`;
   /** 접어 두는 깊은 내용. 기본 화면은 쉬운 말로 쓰고, 식·숫자의 뜻·전문용어는 이 안에 넣는다 */
-  App.deep = html => `<details class="fold deep"><summary><span>더 자세히 <small>(원자력공학과 수업 내용)</small></span></summary><div>${html}</div></details>`;
+  App.deep = html => `<details class="fold deep"><summary><span>더 자세히</span></summary><div>${html}</div></details>`;
   /** 받은 양(µSv)의 추가 암 위험(대략적인 추정)을 평생 암에 걸릴 확률과 나란히 보여 준다. 값과 출처는 data/doses.json의 risk */
   App.riskNote = () => { const r = App.data.doses.risk; return `<p class="sub">${App.esc(r.note)} 출처: ${App.cites(r.source)}</p>`; };
   App.risk = uSv => { const r = App.data.doses.risk; return `<details class="fold risk"><summary><span>추가 암 위험은 ${Dose.percent(Dose.risk(uSv, r.perSv))}(대략적인 추정). 평생 암에 걸릴 확률은 남자 ${r.life.men}%, 여자 ${r.life.women}%</span></summary>${App.riskNote()}</details>`; };
