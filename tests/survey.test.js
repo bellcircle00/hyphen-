@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const Survey = require('../js/survey.js'), sv = require('../data/quiz.json').survey, learn = require('../data/learn.json'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 /** 폼을 이은 것처럼 꾸민 설정(가짜 번호) */
-const wired = () => { const s = structuredClone(sv); for (const k of ['pre', 'post']) { s[k].url = 'https://docs.google.com/forms/d/e/TEST-form_' + k + '/viewform'; Survey.fields(s, k).forEach((f, i) => s[k].entry[f.id] = String(1000 + i)); } return s; };
+const wired = () => { const s = structuredClone(sv); for (const k of ['pre', 'post']) { delete s[k].as; s[k].url = 'https://docs.google.com/forms/d/e/TEST-form_' + k + '/viewform'; Survey.fields(s, k).forEach((f, i) => s[k].entry[f.id] = String(1000 + i)); } return s; };
 
 test('문항: 사전·사후 공통은 5점 7개와 O/X 4개, 사전은 모두 14번만 고르면 끝난다', () => {
   assert.equal(sv.items.length, 7); assert.equal(sv.keys.length, 7); assert.ok(sv.ox.length >= 3 && sv.ox.length <= 4); assert.deepEqual(sv.low.map(i => sv.items[i]), ['방사선이라는 말을 들으면 불안하다.', '원자력은 전문가만 이해할 수 있는 어려운 분야다.']); assert.match(read('js/pages.js'), /'불안하다'와 '어려운 분야다'는 점수가 내려가는 쪽/);
@@ -25,6 +25,10 @@ test('채워진 주소: 칸마다 제 답이 들어가고, 한글과 특수 글�
   const s = wired(), v = { q: [5, 2, 3, 4, 1, 2, 3], ox: ['O', 'O', 'X', 'X'], easy: 4, look: 5, best: '카드 & 그림 100%?', hard: '' }, u = new URL(Survey.link(s, 'post', Survey.flat('K7Q2-31', v))), at = id => u.searchParams.get('entry.' + s.post.entry[id]);
   assert.equal(u.origin + u.pathname, s.post.url); assert.equal(u.searchParams.get('usp'), 'pp_url'); assert.equal(at('code'), 'K7Q2-31'); assert.deepEqual(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7'].map(at), ['5', '2', '3', '4', '1', '2', '3']); assert.deepEqual(['ox1', 'ox2', 'ox3', 'ox4'].map(at), v.ox); assert.equal(at('easy'), '4'); assert.equal(at('best'), v.best); assert.equal(at('hard'), null);
   const p = { q: [1, 1, 1, 1, 1], ox: ['X', 'O', 'X', 'X'], age: '60대 이상', major: '아니요', device: '휴대폰' }; assert.match(decodeURIComponent(Survey.link(s, 'pre', Survey.flat('A2B3-45', p)).replace(/\+/g, ' ')), /=60대 이상&.*=아니요&.*=휴대폰$/);
+});
+test('폼의 보기 글자가 앱과 다르면(o, x) 폼의 글자로 바꿔 보낸다', () => {
+  const s = wired(); s.pre.as = { O: 'o', X: 'x' }; const u = new URL(Survey.link(s, 'pre', Survey.flat('A2B3-45', { q: [1, 1, 1, 1, 1, 1, 1], ox: ['X', 'O', 'X', 'X'], age: '10대', major: '예', device: 'PC' }))), at = id => u.searchParams.get('entry.' + s.pre.entry[id]);
+  assert.deepEqual(['ox1', 'ox2', 'ox3', 'ox4'].map(at), ['x', 'o', 'x', 'x']); assert.equal(at('device'), 'PC'); assert.equal(at('code'), 'A2B3-45');
 });
 test("도우미: '미리 채워진 링크'에서 칸 번호를 읽고, 차례가 다르거나 빠지면 알려 준다", () => {
   const s = wired(); for (const k of ['pre', 'post']) { const link = Survey.link(s, k, Survey.sample(s, k)); assert.deepEqual(Survey.parse(sv, k, ' ' + link + ' '), { url: s[k].url, entry: s[k].entry }); assert.throws(() => Survey.parse(sv, k, link.replace(/&entry\.1003=[^&]*/, '')), /개를 모두 채운 뒤/); assert.throws(() => Survey.parse(sv, k, link.replace('entry.1001=1', 'entry.1001=2')), /2번째 문항/); }

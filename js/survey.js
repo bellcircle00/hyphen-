@@ -15,9 +15,9 @@
     },
     /** 폼 주소와 칸 번호가 모두 적혀 있을 때만 '응답 보내기'를 보인다 */
     ready(sv, kind) { const c = sv[kind]; return /^https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform$/.test(c.url) && Survey.fields(sv, kind).every(f => /^\d+$/.test(c.entry[f.id] || '')); },
-    /** 답이 미리 채워진 폼 주소. 빈 답은 넣지 않는다 */
+    /** 답이 미리 채워진 폼 주소. 빈 답은 넣지 않는다. 보기는 폼에 적힌 글자(as)로 바꿔 보낸다 */
     link(sv, kind, answers) {
-      const c = sv[kind], q = new URLSearchParams({ usp: 'pp_url' }); for (const f of Survey.fields(sv, kind)) { const v = answers[f.id]; if (v !== undefined && v !== null && v !== '') q.set('entry.' + c.entry[f.id], v); }
+      const c = sv[kind], q = new URLSearchParams({ usp: 'pp_url' }); for (const f of Survey.fields(sv, kind)) { const v = answers[f.id]; if (v !== undefined && v !== null && v !== '') q.set('entry.' + c.entry[f.id], f.type === 'pick' && c.as && c.as[v] || v); }
       return c.url + '?' + q;
     },
     /** 저장한 답 { q, ox, 나머지 }을 폼의 칸 이름으로 펼친다 */
