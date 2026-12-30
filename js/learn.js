@@ -150,7 +150,7 @@
   /* ── ④ 받는 양 줄이기 ── */
   TAB.less = {
     html() {
-      const T = D().tools, s = D().shelter, c = D().clean, k = D().concrete, cm = mu => Math.LN2 / (mu * k.density); // 반가층(cm) = ln2 ÷ (질량감쇠계수 × 밀도)
+      const T = D().tools, s = D().shelter, c = D().clean, k = D().concrete, o = D().goggle, S = App.data.scenario.stages, cm = mu => Math.LN2 / (mu * k.density); // 반가층(cm) = ln2 ÷ (질량감쇠계수 × 밀도)
       return `<section><h2>짧게, 멀리, 막고 있으면 줄어요</h2><p>${esc(T.lead)}</p>
         <div class="lab"><canvas id="cvT" aria-label="방사선이 나오는 곳, 가림막, 사람의 위치와 선량 분포 그림"></canvas><div class="ctl">
           <label><span>시간 <output id="oT"></output></span><input type="range" id="rT" min="5" max="60" step="5" value="30"></label>
@@ -159,12 +159,19 @@
           <div class="read"><strong id="oR"></strong><p>처음을 100으로 놓았을 때 받는 양이에요.</p></div></div></div>
         <p>${esc(T.unit)}</p><p class="must">${esc(D().wall)}</p>
         ${deep(T.deep, `<p class="eq" id="oE"></p>${terms(['alara', 'hvl', 'rate'])}<h3 class="sm">${esc(k.title)}</h3><p>${esc(k.lead)}</p><div class="wide"><table class="tbl"><thead><tr><th>감마선의 에너지</th><th>절반이 되는 콘크리트 두께</th></tr></thead><tbody>${k.list.map(([e, mu]) => `<tr><td>${e} MeV</td><td>약 ${cm(mu).toFixed(1)} cm</td></tr>`).join('')}<tr><td>게임의 벽</td><td>${100 / App.data.levels.common.hvlPerMeter} cm (가상 값)</td></tr></tbody></table></div>${src(k.source, k.note)}`)}${src(T.source)}</section>
+      <section><h2>보이지 않는 방사선을 색으로 본다면?</h2><p>${esc(o.lead)}</p>${seg('gSeg', o.steps.map(x => x.name), '지도를 보는 방법')}
+        <div class="plant peek"><canvas id="cvG" width="1200" height="1160" role="img" aria-label="청색비상 훈련의 발전소 지도. 흰 화살표가 출발하는 곳, 초록 동그라미가 집결지예요"></canvas><div><div class="read" role="status"><b id="gA"></b><p id="gT"></p></div><h3 class="sm">${esc(o.howTitle)}</h3><ol class="steps">${o.how.map(([b, t]) => `<li><b>${esc(b)}</b>${esc(t)}</li>`).join('')}</ol></div></div>
+        <p class="must">${esc(o.note)}</p>
+        <h3 class="sm">${esc(o.stageTitle)}</h3><p>${esc(o.stageLead)}</p><div class="three">${Game.SCORED.map(id => `<div><h3 class="c-${id}">${S[id].name}</h3><p class="act">${esc(o.stages[id].where)}</p><ul class="facts">${o.stages[id].list.map(([t, on]) => `<li${on ? ' class="on"' : ''}>${esc(t)}${on ? `<i role="img" aria-label="훈련에서 볼 수 있음">${icon('star')}</i>` : ''}</li>`).join('')}</ul></div>`).join('')}</div>
+        ${deep(o.deep, terms(['xr', 'monte', 'plume']))}${src(o.source)}</section>
       <section><h2>실내에 들어가면 얼마나 줄어들까요?</h2><p>${esc(s.lead)}</p>
         <div class="ctl flat"><label><span>바깥 선량률 <output id="sR"></output></span><input type="range" id="rR" min="0" max="6" step="1" value="3"></label><label><span>머무는 시간 <output id="sH"></output></span><input type="range" id="rH" min="1" max="48" step="1" value="12"></label></div>
         <div class="bars" id="sB" role="status"></div><p class="must">${esc(s.air.text)}</p><p>${esc(s.note)}</p>${deep(s.deep)}${src(s.source)}</section>
       <section><h2>옷에 묻었을지 모를 때</h2><ol class="steps">${c.list.map(([t, d]) => `<li><b>${esc(t)}</b>${esc(d)}</li>`).join('')}</ol>${App.quote('wash')}${src(c.source, c.note)}</section>`;
     },
     run() {
+      // 색으로 보기: 단추를 누를 때마다 같은 지도를 색 없이, 색을 겹쳐서, 두 길까지 그린다
+      const G = Game.peek(), P = D().goggle.steps; pick('gSeg', i => { G.draw($('cvG'), i); $('gA').textContent = P[i].name; $('gT').textContent = P[i].text.replace('{m}', G.more).replace('{k}', G.times); });
       // 실내대피 비교: 바깥 선량률 × 시간 × 건물의 저감계수
       const L = D().shelter.list, RATE = [0.5, 1, 5, 10, 50, 100, 500], show = () => { const R = RATE[+$('rR').value], h = +$('rH').value; $('sR').textContent = R + ' µSv/h (가상)'; $('sH').textContent = h + '시간'; $('sB').innerHTML = L.map(([n, k]) => `<div><p>${esc(n)}<small>바깥의 ${k === 1 ? '1배' : k + '배'}</small></p><div><i style="width:${k * 62}%"></i><b>${Dose.text(Dose.dose(R * k, h))}</b></div></div>`).join(''); }; $('rR').oninput = $('rH').oninput = show; show();
       const draw = fit($('cvT'), .56, (g, W, H) => {
@@ -211,13 +218,18 @@
   };
 
   /* ── ⑥ 비상 때 행동 ── */
+  /** 원전 둘레의 두 구역. 반지름은 5 km와 30 km를 같은 비율로 줄였다 */
+  const ZONE = `<svg class="onion" viewBox="0 0 240 200" role="img" aria-label="발전소를 가운데 두고 가까운 구역 1과 그 바깥의 넓은 구역 2를 그린 동심원"><circle cx="120" cy="100" r="96" fill="#2b353a" stroke="#dbe3e6" stroke-width="2"/><circle cx="120" cy="100" r="16" fill="#ff6a35" stroke="#dbe3e6" stroke-width="2"/><text x="120" y="105">1</text><text x="120" y="42">2</text><path d="M136 100H216" stroke="#dbe3e6" stroke-width="1.5" stroke-dasharray="5 4"/><text x="178" y="93">30 km</text></svg>`;
   TAB.act = {
     html() {
-      const A = App.data.actions, S = App.data.scenario.stages, m = D().move, G = D().stage;
-      return `<section><h2>비상 단계마다 할 일이 달라요</h2><p>${esc(G.note)}</p><div class="three">${Game.SCORED.map(id => `<div><h3 class="c-${id}">${S[id].name}</h3><p>${esc(A.actions[id].range)}</p><p class="act">${esc(A.actions[id].text)}</p></div>`).join('')}</div>${deep(G.deep)}<p class="src">출처: ${App.cites(['dobong', 'law-stage', 'khnp-emergency'])}</p></section>
-      <section><h2>있는 곳에 따라 달라요</h2><div class="wide"><table class="tbl"><thead><tr><th>있는 곳</th><th>하는 일</th><th>덧붙임</th></tr></thead><tbody>${D().who.map(r => `<tr>${r.map((t, i) => i ? `<td>${esc(t)}</td>` : `<th scope="row">${esc(t)}</th>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+      const A = App.data.actions, S = App.data.scenario.stages, m = D().move, G = D().stage, w = D().worker, z = D().zone, n = D().ines;
+      return `<section><h2>비상 단계마다 할 일이 달라요</h2><p>${esc(G.note)}</p><div class="three">${Game.SCORED.map(id => `<div><h3 class="c-${id}">${S[id].name}</h3><p>${esc(G.when[id])}</p><p>${esc(A.actions[id].range)}</p><p class="act">${esc(A.actions[id].text)}</p></div>`).join('')}</div>${deep(G.deep)}<p class="src">출처: ${App.cites(['dobong', 'law-stage', 'khnp-emergency'])}</p></section>
+      <section><h2>있는 곳에 따라 달라요</h2><div class="wide"><table class="tbl"><thead><tr><th>있는 곳</th><th>하는 일</th><th>덧붙임</th></tr></thead><tbody>${D().who.map(r => `<tr>${r.map((t, i) => i ? `<td>${esc(t)}</td>` : `<th scope="row">${esc(t)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <h3 class="sm">발전소에서 일하는 사람은 이렇게 움직여요</h3><p>${esc(w.lead)}</p><div class="three">${Game.SCORED.map(id => `<div><h3 class="c-${id}">${S[id].name}</h3><p class="act">${esc(w.list[id][0])}</p><p>${esc(w.list[id][1])}</p></div>`).join('')}</div><p class="must">${esc(w.note)}</p>${deep(w.deep)}${src(w.source)}</section>
+      <section><h2>${esc(z.title)}</h2><p>${esc(z.lead)}</p><div class="two zone"><div>${ZONE}<p class="src">${esc(z.figure)}</p></div><ol class="steps">${z.list.map(([t, d, name]) => `<li><b>${esc(t)}</b><span>${esc(d)}<small>${esc(name)}</small></span></li>`).join('')}</ol></div><p>${esc(z.note)}</p>${src(z.source)}</section>
       <section><h2>옥내대피와 대피</h2><p>${esc(m.lead)}</p><div class="two">${m.list.map(x => `<div><h3>${esc(x.name)}</h3><p>${esc(x.text)}</p></div>`).join('')}</div><p class="must">${esc(m.note)}</p>${deep(m.deep)}${src(m.source)}</section>
       <section><h2>상황별 행동요령</h2>${[['실내로 대피하라는 안내를 받았을 때', 'window'], ['집이 멀 때', 'outside'], ['집에 들어왔을 때', 'wash'], ['대피하라는 안내를 받았을 때', 'leave'], ['가족이 학교에 있을 때', 'school'], ['가족의 안부가 궁금할 때', 'meet'], ['구호소에 도착했을 때', 'scan'], ['검사에서 오염이 나왔을 때', 'found'], ['대피소에서 받는 도움', 'shelter']].map(([t, k]) => `<h3 class="sm">${t}</h3>${App.quote(k)}`).join('')}</section>
+      <section><h2>${esc(n.title)}</h2><p>${esc(n.lead)}</p><table class="tbl ines"><thead><tr><th>등급</th><th>어떤 일인가요?</th></tr></thead><tbody>${n.list.map(([v, kind, t, ex]) => `<tr><th scope="row"><b>${v}</b>${esc(kind)}</th><td>${esc(t)}${ex ? `<small>${esc(ex)}</small>` : ''}</td></tr>`).join('')}</tbody></table>${deep(n.deep, terms(['ines']))}${src(n.source)}</section>
       <section><h2>실제 상황에서는 여기에서 안내가 와요</h2>${Pages.notice()}</section>`;
     }
   };

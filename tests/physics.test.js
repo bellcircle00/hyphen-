@@ -78,3 +78,8 @@ test('출처: 화면에 나오는 행동요령은 모두 원문 주소와 대조
   for (const st of Object.values(S.stages)) { for (const c of st.cards || []) { assert.ok(A.actions[c.action], c.action); assert.ok(st.tipSource); assert.equal(c.options.filter(o => o.ok).length, 1); } } for (const q of Q.quiz) if (q.action) assert.ok(A.actions[q.action], q.action); 
   for (const g of site.guide) assert.ok(g.source, g.name); for (const [k, t] of Object.entries(require('../data/terms.json'))) if (k[0] !== '_') assert.ok(t.name && t.text, k);
 });
+
+test('배우기의 지도: 덜 받는 길은 조금 더 멀지만 훨씬 적게 받고, 통제 구역에 들어가지 않는다', () => {
+  const lv = make(by('blue')), go = m => { const p = Route.find(lv, lv.start, lv.goal, m); return Object.assign({ p }, Route.measure(lv, p)); }, near = go('short'), low = go('alara'), inside = p => lv.restricted.some(r => p.x > r.x && p.x < r.x + r.w && p.z > r.z && p.z < r.z + r.d);
+  show('짧은 길', near); show('덜 받는 길', low); assert.ok(low.len > near.len && low.len < near.len * 1.25); assert.ok(near.dose > low.dose * 5); assert.ok(near.p.some(inside) && !low.p.some(inside));
+});

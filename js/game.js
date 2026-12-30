@@ -191,8 +191,8 @@
     }
     const k = W / span, X = p => (p.x - ox) * k, Z = p => (p.z - oz) * k;
     g.fillStyle = '#0d1519'; g.fillRect(0, 0, W, H); g.drawImage(mapBase, -ox * k, -oz * k, lv.w * k, lv.d * k); g.lineJoin = g.lineCap = 'round';
-    for (const L of lines) { if (!L.pts || L.pts.length < 2) continue; for (const [w, c] of [[L.w + 5, 'rgba(0,0,0,.6)'], [L.w, L.color]]) { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(L.dash && c === L.color ? L.dash : []); g.beginPath(); L.pts.forEach((p, i) => i ? g.lineTo(X(p), Z(p)) : g.moveTo(X(p), Z(p))); g.stroke(); } } g.setLineDash([]);
-    if (o.labels) { g.font = `700 ${Math.round(Math.max(24, 11 * W / (cv.clientWidth || W)))}px "Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; for (const [t, x, z] of lv.site.labels) { const p = { x, z }; g.strokeStyle = 'rgba(8,14,18,.85)'; g.strokeText(t, X(p), Z(p)); g.fillStyle = '#fff'; g.fillText(t, X(p), Z(p)); } }
+    for (const L of lines) { if (!L.pts || L.pts.length < 2 || L.hide) continue; for (const [w, c] of [[L.w + 5, 'rgba(0,0,0,.6)'], [L.w, L.color]]) { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(L.dash && c === L.color ? L.dash : []); g.beginPath(); L.pts.forEach((p, i) => i ? g.lineTo(X(p), Z(p)) : g.moveTo(X(p), Z(p))); g.stroke(); } } g.setLineDash([]);
+    if (o.labels) { g.font = `700 ${Math.round(Math.max(24, 11 * W / (cv.clientWidth || W)))}px "Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; for (const [t, x, z] of lv.site.labels) { const p = { x, z }, half = g.measureText(t).width / 2; if (o.fit && (X(p) < half || X(p) > W - half || Z(p) < 20 || Z(p) > H - 20)) continue; g.strokeStyle = 'rgba(8,14,18,.85)'; g.strokeText(t, X(p), Z(p)); g.fillStyle = '#fff'; g.fillText(t, X(p), Z(p)); } }
     if (!s) return; for (const t of s.team || []) if (!t.called) { g.fillStyle = '#ffd02e'; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.arc(X(t), Z(t), 9, 0, 7); g.stroke(); g.fill(); }
     if (s.none) return; const e = s.goal, m = 24, ex = Math.max(m, Math.min(W - m, X(e))), ez = Math.max(m, Math.min(H - m, Z(e))); g.fillStyle = '#0c7a3c'; g.beginPath(); g.arc(ex, ez, 19, 0, 7); g.fill(); drawIcon(g, 'people', ex - 13, ez - 13, 26, '#fff');
     if (o.me) { g.save(); g.translate(X(s), Z(s)); g.rotate(-s.yaw); g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -17); g.lineTo(12, 13); g.lineTo(0, 6); g.lineTo(-12, 13); g.closePath(); g.stroke(); g.fill(); g.restore(); }
@@ -201,6 +201,15 @@
 
   /** 배우기 화면의 발전소 지도 */
   function siteMap(cv) { const v = level(0); v.sources = []; drawMap(cv, [], { lv: v, s: { goal: { x: -99, z: -99 }, team: [], none: true }, labels: true }); mapBase = null; }
+
+  /** 배우기 화면의 '색으로 본다면' 지도. 청색비상 부지를 게임과 같은 계산으로 그린다. step 0 색 없이, 1 색을 겹쳐서, 2 두 길을 견주어 */
+  function peek() {
+    const at = ORDER.indexOf('blue'), v = level(at), bare = level(at), find = mode => { const pts = Route.find(v, v.start, v.goal, mode); return Object.assign({ pts }, Route.measure(v, pts)); }, near = find('short'), low = find('alara'); bare.sources = []; bare.restricted = [];
+    return {
+      more: Math.round(low.len - near.len), times: Math.round(near.dose / low.dose), // 더 걷는 거리(m), 받는 양이 줄어드는 배수
+      draw(cv, step) { const hide = step < 2; drawMap(cv, [{ pts: near.pts, color: '#6cc8ff', dash: [14, 10], w: 6, hide }, { pts: low.pts, color: '#3be477', w: 6, hide }], { lv: step ? v : bare, s: Object.assign({ goal: v.goal, team: [] }, v.start), fit: true, me: true, labels: true }); mapBase = null; }
+    };
+  }
 
   function hud() {
     $('dRate').textContent = Dose.num(s.rate); $('dSum').textContent = Dose.num(s.dose); $('dNote').textContent = Dose.xray(s.dose); $('dState').textContent = Dose.state(s.rate, lv.background); $('dState').classList.toggle('usual', s.rate < lv.background * 1.5);
@@ -471,5 +480,5 @@
   function loop(t) { raf = requestAnimationFrame(loop); const d = Math.max(0, (t - last) / 1000 || 0), n = Math.max(1, Math.ceil(Math.min(.4, d) / .05)); last = t; pace(d); for (let i = 0; i < n; i++) tick(Math.min(.4, d) / n); /* 화면이 느려도 게임 속 시간은 제대로 흐르게 짧게 나눠 여러 번 계산한다 */ if (gl && world) gl.render(world.scene, cam); }
   function pause(p) { if (p === paused) return; paused = p; if (p) { cancelAnimationFrame(raf); keys.clear(); Snd.quiet(); hush(); s = null; closePanel(); clear(); $('hud').hidden = true; } else { last = performance.now(); raf = requestAnimationFrame(loop); } }
 
-  window.Game = { init, home, pause, brief, stars, siteMap, level, ORDER, SCORED, tick, get s() { return s; }, get lv() { return lv; }, get world() { return world; }, get gl() { return gl; }, keys, act, jump, toggleRun, toggleXR, toggleView, toggleMore, card, fail, check, Q, say, adapt: true };
+  window.Game = { init, home, pause, brief, stars, siteMap, peek, level, ORDER, SCORED, tick, get s() { return s; }, get lv() { return lv; }, get world() { return world; }, get gl() { return gl; }, keys, act, jump, toggleRun, toggleXR, toggleView, toggleMore, card, fail, check, Q, say, adapt: true };
 })();

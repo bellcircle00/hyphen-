@@ -6,6 +6,7 @@
 |---|---|
 | [features.md](features.md) | 기능마다 무엇을 / 왜 / 어떻게 |
 | [feedback-log.md](feedback-log.md) | 1차·2차 피드백과 반영한 내용, 전후 사진 |
+| [summer-school.md](summer-school.md) | 방사선 여름학교 발표의 문제 제기, 단계별 XR, 기대한 점과 게임의 차이 |
 | [sources.md](sources.md) | 출처 표와 "확인 필요" 목록(자동으로 만든다) |
 | [checklist.md](checklist.md) | 동아리원이 실제 휴대폰으로 볼 점검 목록 |
 | [screens/](screens/) | 휴대폰 크기 화면 사진 19장 |
@@ -45,9 +46,9 @@ Chromium의 휴대폰 흉내(390×844 px, 2배 밀도)로 찍었다. 실제 휴�
 | 가장 작은 글자 | 11.7 px → 14 px | 같은 문서 |
 | 50자가 넘는 문장 | 101개 → 0개 | [docs/easy-words.md](../easy-words.md), `tests/plain.test.js` |
 | 접지 않은 글에 풀이 없이 나오는 식과 기호 | 20곳 → 0곳 | [docs/easy-words.md](../easy-words.md) |
-| 원문을 열어 대조한 기관 자료 | 72개 | [sources.md](sources.md) |
+| 원문을 열어 대조한 기관 자료 | 78개 | [sources.md](sources.md) |
 | 배우기의 갈래, 오해 카드, 전화 상황, 퀴즈 | 8갈래, 6장, 11통, 8문제 | `data/` |
-| 자동 시험 | 웹 83개, 설문 분석 5개 | `node --test tests/*.test.js`, `python analysis/test_analysis.py` |
+| 자동 시험 | 웹 85개, 설문 분석 5개 | `node --test tests/*.test.js`, `python analysis/test_analysis.py` |
 | 처음 받는 용량(압축 전) | 첫 화면 약 0.6 MB, 훈련까지 약 4.2 MB | 로컬 서버에서 잰 값 |
 
 글자가 줄어든 것은 화면이 단순해졌다는 뜻이지, 이해가 늘었다는 증거는 아니다. 이해가 늘었는지는 설문으로 본다.

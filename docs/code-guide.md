@@ -17,7 +17,7 @@
 | 계산 | `js/dose.js` 선량률과 선량, `js/plume.js` 연기 퍼짐, `js/path.js` 길 찾기, `js/jump.js` 점프 |
 | 3D 화면 | `js/world.js` 건물과 색, `people.js`·`crowd.js` 사람, `crisis.js` 불·연기 연출 |
 | 진행 | `js/game.js` 조작·임무·결과, `js/notice.js` 안내 글의 차례, `js/hud.js` 휴대폰 훈련 화면, `js/pace.js` 화질 조절(느린 기기), `js/cards.js` 전화, `js/sound.js` 소리 |
-| 배우기 화면 | `js/intro.js` 30초 설명 카드, `js/learn.js` 방사선 바로 알기, `js/pages.js` 바람·전화·퀴즈·기록, `js/share.js` 결과 카드 |
+| 배우기 화면 | `js/intro.js` 30초 설명 카드, `js/learn.js` 방사선 바로 알기(색으로 보는 지도는 `js/game.js`의 `Game.peek`), `js/pages.js` 바람·전화·퀴즈·기록, `js/share.js` 결과 카드 |
 | 설문과 분석 | `js/survey.js` 전후 설문·참여번호·구글 폼 링크, `analysis/survey_analysis.py` 전후 비교와 그래프(웹에서는 돌지 않는다) |
 
 ## 3. 선량 숫자가 나오는 흐름
