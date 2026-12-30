@@ -43,7 +43,7 @@ test('오해 vs 사실: 오해 한 줄 → 사실 두 줄 → 기관 자료 출�
   const med = m.filter(x => /약품/.test(JSON.stringify(x))); assert.equal(med.length, 1); assert.ok(med[0].quote); assert.match(js, /x\.quote \? \[App\.data\.actions\.notice\.medicine\] : x\.right/); assert.match(js, /class="wrong"[\s\S]*class="right"[\s\S]*src\(x\.source\)/);
 });
 test('여름학교의 생각: 만든 것과 아직 생각뿐인 것을 나누어 적고, 사고 등급과 비상 단계를 섞지 않는다', () => {
-  const L = data('learn'), g = L.goggle, all = JSON.stringify([g, L.worker, L.zone, L.ines]); assert.match(g.note, /가상 값/); assert.match(g.note, /아직 만들지 않았어요/); assert.match(g.deep.join(' '), /몬테카를로.*게임은 이 방법 대신/); assert.match(g.deep.join(' '), /효과를 확인한 결과는 아니에요/);
+  const L = data('learn'), g = L.goggle, all = JSON.stringify([g, L.worker, L.zone, L.ines]); assert.match(g.note, /가상 값/); assert.match(g.note, /아직 만들지 않았어요/); assert.match(g.deep.join(' '), /몬테카를로.*게임은 이 방법 대신/); assert.match(g.hopeNote, /효과를 확인한 결과는 아니에요/); assert.equal(g.hope.length, 4); assert.match(g.case, /후지부치.*병원.*제안했어요/); assert.match(g.deep.join(' '), /원전 비상에서도 똑같다는 뜻은 아니에요/);
   for (const id of ['white', 'blue', 'red']) { const l = g.stages[id].list; assert.ok(l.some(x => x[1]) && l.some(x => !x[1]), id); assert.ok(L.worker.list[id].length === 2 && L.stage.when[id], id); } assert.match(g.steps[2].text, /\{m\}.*\{k\}/);
   assert.deepEqual(L.ines.list.map(r => r[0]), [7, 6, 5, 4, 3, 2, 1, 0]); for (const [v, kind] of L.ines.list) assert.equal(/사고/.test(kind), v >= 4); assert.match(L.ines.lead, /서로 다른 말/); assert.match(L.worker.note, /방사선비상계획/); assert.doesNotMatch(all, /안전한 길|안전 경로|안전하다|위험하다/);
 });

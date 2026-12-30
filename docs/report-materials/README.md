@@ -47,7 +47,7 @@ Chromium의 휴대폰 흉내(390×844 px, 2배 밀도)로 찍었다. 실제 휴�
 | 가장 작은 글자 | 11.7 px → 14 px | 같은 문서 |
 | 50자가 넘는 문장 | 101개 → 0개 | [docs/easy-words.md](../easy-words.md), `tests/plain.test.js` |
 | 접지 않은 글에 풀이 없이 나오는 식과 기호 | 20곳 → 0곳 | [docs/easy-words.md](../easy-words.md) |
-| 원문을 열어 대조한 기관 자료 | 78개 | [sources.md](sources.md) |
+| 원문을 열어 대조한 기관 자료 | 81개 | [sources.md](sources.md) |
 | 배우기의 갈래, 오해 카드, 전화 상황, 퀴즈 | 8갈래, 6장, 11통, 8문제 | `data/` |
 | 자동 시험 | 웹 85개, 설문 분석 5개 | `node --test tests/*.test.js`, `python analysis/test_analysis.py` |
 | 처음 받는 용량(압축 전) | 첫 화면 약 0.6 MB, 훈련까지 약 4.2 MB | 로컬 서버에서 잰 값 |
