@@ -9,7 +9,7 @@
 | [summer-school.md](summer-school.md) | 방사선 여름학교 발표의 문제 제기, 단계별 XR, 기대한 점과 게임의 차이 |
 | [sources.md](sources.md) | 출처 표와 "확인 필요" 목록(자동으로 만든다) |
 | [checklist.md](checklist.md) | 동아리원이 실제 휴대폰으로 볼 점검 목록 |
-| [screens/](screens/) | 휴대폰 크기 화면 사진 19장 |
+| [screens/](screens/) | 휴대폰 크기 화면 사진 20장 |
 
 설문 결과는 아직 없다. 구글 폼으로 응답을 모은 뒤([docs/survey-setup.md](../survey-setup.md)) [analysis/](../../analysis/README.md)로 분석한다. **`가짜데이터_보고서사용금지_`로 시작하는 파일은 보고서에 쓰지 않는다.**
 
@@ -33,6 +33,7 @@ Chromium의 휴대폰 흉내(390×844 px, 2배 밀도)로 찍었다. 실제 휴�
 | [14-wind](screens/14-wind.jpg) | 바람과 대피 |
 | [15-learn-plant](screens/15-learn-plant.jpg) | 원자력발전소: 건물이 하는 일 |
 | [16-sources](screens/16-sources.jpg) | 출처 모음 |
+| [17-learn-color](screens/17-learn-color.jpg) | 보이지 않는 방사선을 색으로 본다면: 짧은 길과 덜 받는 길 |
 
 훈련 사진 04~07은 장면이 잘 보이는 자리로 주인공을 옮겨 찍었다. 화면의 선량은 모두 게임용 가상 값이고, 청색·적색의 불과 연기는 긴장감을 위한 연출이다. 사진 설명에 함께 적는다.
 
