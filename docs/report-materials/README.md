@@ -9,7 +9,7 @@
 | [summer-school.md](summer-school.md) | 방사선 여름학교 발표의 문제 제기, 단계별 XR, 기대한 점과 게임의 차이 |
 | [sources.md](sources.md) | 출처 표와 "확인 필요" 목록(자동으로 만든다) |
 | [checklist.md](checklist.md) | 동아리원이 실제 휴대폰으로 볼 점검 목록 |
-| [screens/](screens/) | 휴대폰 크기 화면 사진 20장 |
+| [screens/](screens/) | 휴대폰 크기 화면 사진 23장 |
 
 설문 결과는 아직 없다. 구글 폼으로 응답을 모은 뒤([docs/survey-setup.md](../survey-setup.md)) [analysis/](../../analysis/README.md)로 분석한다. **`가짜데이터_보고서사용금지_`로 시작하는 파일은 보고서에 쓰지 않는다.**
 
@@ -20,10 +20,12 @@ Chromium의 휴대폰 흉내(390×844 px, 2배 밀도)로 찍었다. 실제 휴�
 |---|---|
 | [01-home](screens/01-home.jpg) | 첫 화면 |
 | [02-survey](screens/02-survey.jpg) | 시작 전 설문과 익명 안내 |
+| [03-xr-card](screens/03-xr-card.jpg), [18-learn-xr](screens/18-learn-xr.jpg) | XR이 뭐예요? 카드와 배우기의 견주는 그림 |
 | [03-dose-card1](screens/03-dose-card1.jpg), [2](screens/03-dose-card2.jpg), [3](screens/03-dose-card3.jpg) | 선량이 뭐예요? 30초 설명 카드 3장 |
 | [04-tour](screens/04-tour.jpg) | 평상시 견학, 건물 설명 |
 | [05-white](screens/05-white.jpg) | 백색비상 |
 | [06-blue](screens/06-blue.jpg) | 청색비상, 팀원 앞 |
+| [06-blue-wide](screens/06-blue-wide.jpg) | 가로로 든 휴대폰(844×390)의 청색비상 |
 | [07-red](screens/07-red.jpg), [07-red-wind](screens/07-red-wind.jpg) | 적색비상, 바람이 바뀌었다는 방송 |
 | [08-learn](screens/08-learn.jpg), [09-learn-dose](screens/09-learn-dose.jpg) | 방사선 바로 알기, 양과 단위 |
 | [10-myth](screens/10-myth.jpg) | 오해 vs 사실 카드 |

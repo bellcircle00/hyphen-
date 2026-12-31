@@ -62,7 +62,7 @@
   /* ── 화면 뼈대 ── */
   Learn.page = sub => {
     const T = D().tabs, i = Math.max(0, T.findIndex(t => t[0] === sub)), id = T[i][0], next = T[i + 1];
-    $('body').innerHTML = `<section class="top"><h1>방사선 바로 알기</h1><p class="again"><button type="button" class="pill" data-intro>${icon('badge')}${esc(App.data.intro.button)}</button><a class="pill" href="#learn-myth">오해 vs 사실 ${D().myth.list.length}가지</a></p><nav class="tabs" aria-label="방사선 바로 알기의 갈래">${T.map(([k, name], n) => `<a href="#learn-${k}"${n === i ? ' class="on" aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav></section>${TAB[id].html()}
+    $('body').innerHTML = `<section class="top"><h1>방사선 바로 알기</h1><p class="again"><button type="button" class="pill" data-intro="dose">${icon('badge')}${esc(App.data.intro.button)}</button><a class="pill" href="#learn-myth">오해 vs 사실 ${D().myth.list.length}가지</a></p><nav class="tabs" aria-label="방사선 바로 알기의 갈래">${T.map(([k, name], n) => `<a href="#learn-${k}"${n === i ? ' class="on" aria-current="page"' : ''}>${esc(name)}</a>`).join('')}</nav></section>${TAB[id].html()}
       <section><div class="row" style="margin-top:0">${next ? `<a class="main" href="#learn-${next[0]}">다음: ${esc(next[1])}</a>` : '<a class="main" href="#wind">다음: 바람과 대피</a>'}</div></section>`;
     if (TAB[id].run) TAB[id].run();
   };
@@ -150,7 +150,7 @@
   /* ── ④ 받는 양 줄이기 ── */
   TAB.less = {
     html() {
-      const T = D().tools, s = D().shelter, c = D().clean, k = D().concrete, o = D().goggle, S = App.data.scenario.stages, cm = mu => Math.LN2 / (mu * k.density); // 반가층(cm) = ln2 ÷ (질량감쇠계수 × 밀도)
+      const T = D().tools, s = D().shelter, c = D().clean, k = D().concrete, o = D().goggle, X = D().xr, S = App.data.scenario.stages, cm = mu => Math.LN2 / (mu * k.density); // 반가층(cm) = ln2 ÷ (질량감쇠계수 × 밀도)
       return `<section><h2>짧게, 멀리, 막고 있으면 줄어요</h2><p>${esc(T.lead)}</p>
         <div class="lab"><canvas id="cvT" aria-label="방사선이 나오는 곳, 가림막, 사람의 위치와 선량 분포 그림"></canvas><div class="ctl">
           <label><span>시간 <output id="oT"></output></span><input type="range" id="rT" min="5" max="60" step="5" value="30"></label>
@@ -159,6 +159,10 @@
           <div class="read"><strong id="oR"></strong><p>처음을 100으로 놓았을 때 받는 양이에요.</p></div></div></div>
         <p>${esc(T.unit)}</p><p class="must">${esc(D().wall)}</p>
         ${deep(T.deep, `<p class="eq" id="oE"></p>${terms(['alara', 'hvl', 'rate'])}<h3 class="sm">${esc(k.title)}</h3><p>${esc(k.lead)}</p><div class="wide"><table class="tbl"><thead><tr><th>감마선의 에너지</th><th>절반이 되는 콘크리트 두께</th></tr></thead><tbody>${k.list.map(([e, mu]) => `<tr><td>${e} MeV</td><td>약 ${cm(mu).toFixed(1)} cm</td></tr>`).join('')}<tr><td>게임의 벽</td><td>${100 / App.data.levels.common.hvlPerMeter} cm (가상 값)</td></tr></tbody></table></div>${src(k.source, k.note)}`)}${src(T.source)}</section>
+      <section><h2>${esc(X.title)}</h2><p>${esc(X.lead)}</p>
+        <div class="wipe" id="wipe"><img src="img/xr-off.webp" width="960" height="540" loading="lazy" alt="${esc(App.data.intro.cards.find(c => c.id === 'xr').alt)}"><img src="img/xr-on.webp" width="960" height="540" loading="lazy" alt="" aria-hidden="true"><b>고글 끔</b><b>고글 켬</b></div><label class="wiper"><span>${esc(X.wipe)}</span><input type="range" id="rX" min="0" max="100" value="44" aria-label="고글을 끈 모습과 켠 모습의 경계"></label>
+        <div class="two"><div><h3>${esc(X.drawn[0])}</h3>${facts(X.drawn[1])}</div><div><h3>${esc(X.there[0])}</h3>${facts(X.there[1])}</div></div>
+        <h3 class="sm">${esc(X.diff[0])}</h3><p>${esc(X.diff[1])}</p><p class="must">${esc(X.diff[2])}</p>${src(X.source)}</section>
       <section><h2>보이지 않는 방사선을 색으로 본다면?</h2><p>${esc(o.lead)}</p>${seg('gSeg', o.steps.map(x => x.name), '지도를 보는 방법')}
         <div class="plant peek"><canvas id="cvG" width="1200" height="1160" role="img" aria-label="청색비상 훈련의 발전소 지도. 흰 화살표가 출발하는 곳, 초록 동그라미가 집결지예요"></canvas><div><div class="read" role="status"><b id="gA"></b><p id="gT"></p></div><h3 class="sm">${esc(o.howTitle)}</h3><ol class="steps">${o.how.map(([b, t]) => `<li><b>${esc(b)}</b>${esc(t)}</li>`).join('')}</ol><p>${esc(o.use)}</p></div></div>
         <p class="must">${esc(o.note)}</p><div class="two"><div><h3>${esc(o.caseTitle)}</h3><p>${esc(o.case)}</p></div><div><h3>${esc(o.hopeTitle)}</h3>${facts(o.hope)}<p>${esc(o.hopeNote)}</p></div></div>
@@ -171,6 +175,7 @@
     },
     run() {
       // 색으로 보기: 단추를 누를 때마다 같은 지도를 색 없이, 색을 겹쳐서, 두 길까지 그린다
+      $('rX').oninput = () => $('wipe').style.setProperty('--cut', $('rX').value + '%'); // XR 설명 그림: 손잡이를 밀면 고글을 켠 모습이 늘고 준다
       const G = Game.peek(), P = D().goggle.steps; pick('gSeg', i => { G.draw($('cvG'), i); $('gA').textContent = P[i].name; $('gT').textContent = P[i].text.replace('{m}', G.more).replace('{k}', G.times); });
       // 실내대피 비교: 바깥 선량률 × 시간 × 건물의 저감계수
       const L = D().shelter.list, RATE = [0.5, 1, 5, 10, 50, 100, 500], show = () => { const R = RATE[+$('rR').value], h = +$('rH').value; $('sR').textContent = R + ' µSv/h (가상)'; $('sH').textContent = h + '시간'; $('sB').innerHTML = L.map(([n, k]) => `<div><p>${esc(n)}<small>바깥의 ${k === 1 ? '1배' : k + '배'}</small></p><div><i style="width:${k * 62}%"></i><b>${Dose.text(Dose.dose(R * k, h))}</b></div></div>`).join(''); }; $('rR').oninput = $('rH').oninput = show; show();

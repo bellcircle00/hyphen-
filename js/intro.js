@@ -1,5 +1,5 @@
-/* intro.js — '선량이 뭐예요? 30초 설명' 카드 3장. 글은 data/intro.json, 막대의 값은 data/doses.json에 있다.
-   훈련에 처음 들어갈 때 한 번 나오고, 배우기 화면 맨 위와 훈련 화면의 물음표에서 다시 볼 수 있다. */
+/* intro.js — 훈련에 처음 들어갈 때 나오는 카드 4장: 'XR이 뭐예요?' 한 장과 '선량이 뭐예요? 30초 설명' 세 장. 글은 data/intro.json, 막대의 값은 data/doses.json에 있다.
+   다시 보기: 선량 카드는 배우기 화면 맨 위와 훈련 화면의 물음표, XR 카드는 첫 화면과 브리핑, 휴대폰 메뉴에서 연다. */
 (function (root) {
   'use strict';
   const Intro = {};
@@ -13,7 +13,9 @@
   root.Intro = Intro;
 
   const $ = id => document.getElementById(id), esc = s => App.esc(s);
-  let now = null, at = 0; // now: 열려 있는 동안의 설정 { last, skip, done }, at: 보고 있는 카드 번호
+  let now = null, at = 0, C = []; // now: 열려 있는 동안의 설정 { last, skip, done }, at: 보고 있는 카드 번호, C: 이번에 보여 주는 카드들
+  /** which: 'xr'이면 XR 카드만, 'dose'면 선량 카드만, 없으면 모두 */
+  const choose = which => App.data.intro.cards.filter(c => !which || (c.id === 'xr') === (which === 'xr'));
 
   /** 숫자와 단위, '흉부 X선 1회'가 두 줄로 갈라지지 않게 붙임 빈칸을 넣는다 */
   const keep = t => esc(t).replace(/(\d) (?=[mµ]?Sv)/g, '$1\u00a0').replace(/흉부 X선 1회/g, '흉부\u00a0X선\u00a01회');
@@ -21,6 +23,7 @@
   /* ── 그림: 글자는 휴대폰에서도 14 px보다 작아지지 않게 크게 넣는다 ── */
   const mark = (x, y, [like, name, unit]) => `<text x="${x}" y="${y}" class="like">${esc(like)}</text><text x="${x}" y="${y + 22}" class="name">${esc(name)}${unit ? `<tspan class="unit" dx="7">${esc(unit)}</tspan>` : ''}</text>`;
   const PIC = {
+    xr: c => `<div class="split"><img src="img/xr-off.webp" width="960" height="540" alt="${esc(c.alt)}"><img src="img/xr-on.webp" width="960" height="540" alt="" aria-hidden="true"><b>고글 끔</b><b>고글 켬</b></div><ul class="xrkey">${c.marks.map(([a, b], i) => `<li class="x${i}"><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ul>`,
     words: c => `<svg viewBox="0 0 320 170" role="img" aria-label="${esc(c.alt)}">
       <defs><radialGradient id="glow"><stop offset=".3" stop-color="#ffd02e" stop-opacity=".62"/><stop offset=".65" stop-color="#ffd02e" stop-opacity=".2"/><stop offset="1" stop-color="#ffd02e" stop-opacity="0"/></radialGradient></defs>
       <circle cx="82" cy="78" r="82" fill="url(#glow)"/>
@@ -47,19 +50,19 @@
 
   /* ── 넘기기 ── */
   function show(i) {
-    const C = App.data.intro.cards; at = Math.max(0, Math.min(C.length - 1, i));
+    at = Math.max(0, Math.min(C.length - 1, i));
     $('iCards').querySelectorAll('section').forEach((e, k) => { e.classList.toggle('on', k === at); e.querySelector('details').open = false; }); $('iCards').scrollTop = 0;
-    $('iNo').textContent = `${at + 1} / ${C.length}`; $('iPrev').style.visibility = at ? '' : 'hidden'; $('iNext').textContent = at === C.length - 1 ? now.last : '다음';
+    $('iNo').textContent = C.length > 1 ? `${at + 1} / ${C.length}` : ''; $('iName').textContent = C[at].name || App.data.intro.name; $('iPrev').style.visibility = at ? '' : 'hidden'; $('iNext').textContent = at === C.length - 1 ? now.last : '다음';
   }
-  const next = () => at < App.data.intro.cards.length - 1 ? show(at + 1) : end(false);
+  const next = () => at < C.length - 1 ? show(at + 1) : end(false);
   /** 창을 닫는다. moved는 화면이 다른 곳으로 옮겨 가서 닫힌 것인지 */
   function end(moved) { if (!now) return; const o = now; now = null; $('intro').close(); if (o.done) o.done(moved); }
 
-  /** 카드를 연다. last: 마지막 카드의 단추 이름, skip: 위쪽 단추 이름, done(moved): 닫힌 뒤에 할 일 */
+  /** 카드를 연다. which: 보여 줄 카드(choose), last: 마지막 카드의 단추 이름, skip: 위쪽 단추 이름, done(moved): 닫힌 뒤에 할 일 */
   Intro.open = o => {
     if (now) return; if (!$('intro').showModal) { if (o && o.done) o.done(false); return; } // 아주 오래된 브라우저에서는 카드 없이 넘어간다
-    now = Object.assign({ last: '닫기', skip: '닫기' }, o);
-    $('iName').textContent = App.data.intro.name; $('iSkip').textContent = now.skip; $('iCards').innerHTML = App.data.intro.cards.map(card).join('');
+    now = Object.assign({ last: '닫기', skip: '닫기' }, o); C = choose(now.which);
+    $('iSkip').textContent = now.skip; $('iCards').innerHTML = C.map(card).join('');
     $('intro').showModal(); show(0); $('iNext').focus({ preventScroll: true });
   };
   /** 훈련에 처음 들어갈 때 한 번만 보여 주고 go를 부른다. 이미 봤으면 바로 go를 부른다. 건너뛰어도 본 것으로 친다 */
@@ -74,11 +77,11 @@
     const d = $('intro'); let from = null;
     $('iSkip').onclick = () => end(false); $('iNext').onclick = next; $('iPrev').onclick = () => { show(at - 1); if (!at) $('iNext').focus({ preventScroll: true }); };
     d.addEventListener('cancel', e => { e.preventDefault(); end(false); }); d.addEventListener('close', () => end(false)); // Esc와 안드로이드의 뒤로 단추
-    d.addEventListener('keydown', e => { if (e.key === 'ArrowRight' && at < App.data.intro.cards.length - 1) show(at + 1); else if (e.key === 'ArrowLeft') show(at - 1); });
+    d.addEventListener('keydown', e => { if (e.key === 'ArrowRight' && at < C.length - 1) show(at + 1); else if (e.key === 'ArrowLeft') show(at - 1); });
     // 손가락으로 옆으로 밀기. 마지막 카드에서 더 밀어도 창이 닫히지는 않는다
     d.addEventListener('touchstart', e => { from = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
-    d.addEventListener('touchend', e => { if (!from) return; const t = e.changedTouches[0], x = t.clientX - from[0], y = t.clientY - from[1]; from = null; if (Math.abs(x) < 50 || Math.abs(x) < Math.abs(y) * 1.5) return; if (x < 0) show(Math.min(at + 1, App.data.intro.cards.length - 1)); else show(at - 1); }, { passive: true });
-    // 배우기 화면 맨 위의 단추
-    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-intro]')) Intro.open(); });
+    d.addEventListener('touchend', e => { if (!from) return; const t = e.changedTouches[0], x = t.clientX - from[0], y = t.clientY - from[1]; from = null; if (Math.abs(x) < 50 || Math.abs(x) < Math.abs(y) * 1.5) return; if (x < 0) show(Math.min(at + 1, C.length - 1)); else show(at - 1); }, { passive: true });
+    // 배우기 화면 맨 위, 첫 화면, 브리핑의 단추: data-intro="dose" 또는 "xr"
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-intro]'); if (b) Intro.open({ which: b.dataset.intro || 'dose' }); });
   };
 })(typeof window !== 'undefined' ? window : globalThis);

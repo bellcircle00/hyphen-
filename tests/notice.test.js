@@ -29,6 +29,14 @@ test('할 일마다 안내 상자의 글이 있고, 늘 보이는 문장은 짧�
   for (const k of need) { assert.ok(G[k], k); assert.ok([...G[k].now].length <= 26, G[k].now); assert.match(G[k].now, /요\.$/); for (const s of Notice.pages(G[k].more, 1)) { assert.ok([...s].length <= 45, s); assert.match(s, /요\.$/); } }
   assert.deepEqual(Object.keys(G).filter(k => !need.has(k)), []);
 });
+test('휴대폰 안내 상자: 위쪽 줄 바로 밑에 있고, 접을 수 있고, 접어 두어도 경고와 새 할 일은 펴서 보여 준다', () => {
+  const css = read('css/style.css'), hud = read('js/hud.js'), html = read('index.html'); assert.match(css, /\.compact #hGuide\{[^}]*top:calc\(var\(--hb\)/); assert.match(html, /<button[^>]*id="gFold"[^>]*aria-controls="gText"[^>]*aria-expanded="true"/);
+  // 화면을 만지지 않는 판단(Hud.folded)만 떼어 내 돌려 본다
+  const body = hud.match(/Hud\.folded = (\(c, now\) => \{[\s\S]*?\n  \});/)[1], run = new Function('App', `let job = '', until = 0, hush = ''; const f = ${body}; return { f, hush: t => { hush = t; } };`), App = { state: { fold: true } }, H = run(App), task = { kind: 'task', text: '팀원을 불러요. (0/3명)' }, warn = { kind: 'msg', warn: true, text: '통제 구역이에요.' };
+  assert.equal(H.f(task, 0), false, '새 할 일은 펴서 보여 준다'); assert.equal(H.f(task, 6001), true); assert.equal(H.f({ ...task, text: '팀원을 불러요. (1/3명)' }, 7000), true, '세는 수만 바뀌면 그대로 접어 둔다');
+  assert.equal(H.f(warn, 8000), false, '경고는 펴서 보여 준다'); H.hush(warn.text); assert.equal(H.f(warn, 8100), true, '그 경고를 접으면 접힌다'); H.f(task, 9000); assert.equal(H.f(warn, 9100), false, '다음에 또 나오면 다시 편다'); assert.equal(H.f({ kind: 'msg', text: '알림' }, 9200), true);
+  App.state.fold = false; assert.equal(H.f(task, 20000), false);
+});
 test('글자는 14 px보다 작게 쓰지 않고(그림 속 글자는 빼고), 글꼴은 기기의 것을 쓴다', () => {
   const css = read('css/style.css'); for (const m of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) for (const f of m[2].matchAll(/font-size:([\d.]+)px/g)) if (+f[1] < 14) assert.match(m[1], /text|onion/, m[1].trim());
   assert.doesNotMatch(read('index.html') + css, /fonts\.(googleapis|gstatic)|@import|@font-face/); assert.match(read('index.html'), /viewport-fit=cover/);

@@ -26,7 +26,7 @@
     const g = $('hRamp').getContext('2d'); for (let i = 0; i < 64; i++) { g.fillStyle = Dose.css(1 - i / 63); g.fillRect(0, i, 1, 1); }
     $('hGoalIcon').innerHTML = icon('people'); $('hArrow').innerHTML = icon('arrow'); $('bJump').innerHTML = icon('jump') + '<span>점프</span>'; runButton(); $('bFull').innerHTML = icon('full'); $('bExit').innerHTML = icon('close');
     controls(); applyPrefs(); resize(); new ResizeObserver(resize).observe($('visor')); xrButton(); soundButton(); moreButton();
-    Hud.init({ get s() { return s; }, get lv() { return lv; }, Q, LABEL, LIMIT: LIMIT_IN, taskName, minutes, prefs, hold, explain, next: nextMsg, map: cv => drawMap(cv, [{ pts: s.guide, color: '#3be477', w: 7 }], { me: true, window: 130, labels: true }), does: { xr: toggleXR, view: toggleView, sound: () => $('bSound').click(), full: () => $('bFull').click(), leave } });
+    Hud.init({ get s() { return s; }, get lv() { return lv; }, Q, LABEL, LIMIT: LIMIT_IN, taskName, minutes, prefs, hold, explain: () => explain(), next: nextMsg, map: cv => drawMap(cv, [{ pts: s.guide, color: '#3be477', w: 7 }], { me: true, window: 130, labels: true }), does: { about: () => explain('xr'), xr: toggleXR, view: toggleView, sound: () => $('bSound').click(), full: () => $('bFull').click(), leave } });
   }
   /** 3D 화면 준비. 3D 파일(라이브러리, 사람 모델)은 훈련을 시작할 때 처음 불러온다(App.need3D) */
   function setup() {
@@ -91,7 +91,7 @@
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
 
   const KEYS = '<span><b>W A S D · ↑ ↓</b> 걷기</span><span><b>Shift 누른 채 이동</b> 달리기</span><span><b>R</b> 계속 달리기 켜고 끄기</span><span><b>마우스 끌기 · ← →</b> 둘러보기</span><span><b>스페이스</b> 점프</span><span><b>E</b> 상호작용</span><span><b>V</b> XR 켜고 끄기</span><span><b>I</b> 지도와 눈금 보기</span><span><b>C</b> 1인칭·3인칭</span><span><b>Enter</b> 다음 안내 글</span><span><b>L</b> 지나간 알림</span>',
-    TOUCH = '<span><b>왼쪽 원을 위로</b> 걷기</span><span><b>원을 옆으로</b> 그쪽으로 돌기(한 손 조작)</span><span><b>달리기 버튼</b> 걷기·달리기 바꾸기</span><span><b>화면 끌기</b> 둘러보기</span><span><b>점프 버튼</b> 뛰어넘기</span><span><b>자세히</b> 할 일 설명과 지도</span><span><b>안내 상자 누르기</b> 다음 글 보기</span><span><b>위쪽 메뉴 ≡</b> 고글, 1인칭·3인칭, 소리, 지나간 알림</span>';
+    TOUCH = '<span><b>왼쪽 원을 위로</b> 걷기</span><span><b>원을 옆으로</b> 그쪽으로 돌기(한 손 조작)</span><span><b>달리기 버튼</b> 걷기·달리기 바꾸기</span><span><b>화면 끌기</b> 둘러보기</span><span><b>점프 버튼</b> 뛰어넘기</span><span><b>자세히</b> 할 일 설명과 지도</span><span><b>안내 상자 누르기</b> 다음 글 보기</span><span><b>접기 · 펴기</b> 안내 상자 작게 하기</span><span><b>위쪽 메뉴 ≡</b> 고글, 1인칭·3인칭, 소리, 지나간 알림</span>';
   /** 브리핑 창을 먼저 띄우고, 뒤에서 3D 화면을 준비한다. quick이면 창 없이 바로 시작한다 */
   function brief(i, quick) {
     const id = ORDER[i], c = App.data.scenario.stages[id]; clear(); closePanel(); $('home').hidden = true; $('hud').hidden = true; $('load').hidden = false; $('load').textContent = '고글을 켜는 중'; stageClass(id);
@@ -107,12 +107,12 @@
         ${c.where ? `<ul class="where" aria-label="나와 가족이 있는 곳">${c.where.map(([who, at]) => `<li><b>${esc(who)}</b>${esc(at)}</li>`).join('')}</ul>` : ''}
         ${lv.windShift ? `<p class="must">${esc(App.data.actions.windNote)}</p>` : ''}
         <div class="cmp brief"><canvas id="bMap" class="site" width="1020" height="900" aria-label="발전소 부지 지도와 안내 경로"></canvas><div><ul class="todo">${lv.tasks.map(k => `<li>${icon(LABEL[k][1])}${taskName(k)}</li>`).join('')}${lv.limit ? `<li>${icon('run')}발령 후 ${minutes(lv.limit)}분 안에 집결</li>` : ''}</ul>${c.cause ? `<div class="plantnow"><p><b>무슨 일이 일어났나요?(지어낸 사고)</b> ${esc(c.cause)}</p><ul>${c.plant.map(t => `<li>${icon('check')}${esc(t)}</li>`).join('')}</ul></div>` : ''}</div></div>
-        <details class="fold"><summary>조작키와 게임 설정 보기</summary><div class="keys">${$('visor').classList.contains('touch') ? TOUCH : KEYS}</div>${prefs()}<p class="sub">게임 속 1초는 실제 ${lv.minutesPerSecond * 60}초로 계산해요. 부지는 공개된 원자로(APR1400) 배치를 단순하게 만든 가상 발전소예요.</p></details>
+        <p class="xrline">색, 초록 길, 글 안내판, 노란 선은 XR 고글이 겹쳐 그린 그림이에요. <button type="button" class="word" data-intro="xr">XR이 뭐예요?</button></p><details class="fold"><summary>조작키와 게임 설정 보기</summary><div class="keys">${$('visor').classList.contains('touch') ? TOUCH : KEYS}</div>${prefs()}<p class="sub">게임 속 1초는 실제 ${lv.minutesPerSecond * 60}초로 계산해요. 부지는 공개된 원자로(APR1400) 배치를 단순하게 만든 가상 발전소예요.</p></details>
         <div class="row hold"><button class="main" id="pGo" disabled>불러오는 중</button><button class="pill" id="pBack">처음으로</button></div>
         <p class="sub">부지 안 방송과 대사는 지어낸 것이에요.${tour ? '' : ' 훈련 끝에 나오는 주민 행동요령은 공식 문구예요.'}${far ? ' 불과 폭발음, 뛰는 사람들은 연출이에요. 소리와 화면 흔들림이 나와요. 위 설정의 \'연출 차분하게\'로 줄일 수 있어요.' : ''}</p>`, true);
       drawMap($('bMap'), [{ pts: s.guide, color: '#3be477', w: 6 }], { me: true, labels: true }); on('pBack', leave);
     }
-    App.need3D().then(() => new Promise(r => setTimeout(r, 40))).then(() => {
+    App.need3D().then(() => Photos.sky(lv.sky)).then(() => new Promise(r => setTimeout(r, 40))).then(() => {
       if (s !== mine) return; setup(); if (!gl) throw new Error('webgl'); build(); $('load').hidden = true; $('hud').hidden = false; tick(0);
       if (quick) { go(); return; } const b = $('pGo'); if (b) { b.disabled = false; b.textContent = id === 'tour' ? '고글 쓰고 견학 시작' : '고글 쓰고 출발'; on('pGo', go); b.focus({ preventScroll: true }); }
     }).catch(e => {
@@ -259,9 +259,9 @@
     else { a.t.called = true; const n = s.team.filter(t => t.called).length; if (world) { a.t.m.visible = false; a.t.m.userData.gone = true; const w = world.addWalker('abc'[s.team.indexOf(a.t)], Route.find(lv, a.t, s.goal, 'alara'), { pace: 5.4 }); w.m.rotation.y = a.t.m.rotation.y; } Snd.voice('알겠어, 바로 갈게!', true); if (n === s.team.length) done('team', '팀원 3명이 모두 버스로 가고 있어요. 집결장소로 가요.'); else { tasksHud(); Snd.ok(); tell(`"알겠어, 바로 갈게!" 남은 팀원은 ${s.team.length - n}명이에요.`); } s.guideAt = 0; s.redo = true; }
   }
 
-  /** 훈련 화면의 물음표: 시간, 선량, 사람들, 소리를 모두 멈추고 30초 설명을 보여 준다. 창을 닫으면 그 자리부터 이어진다 */
-  function explain() {
-    if (!s || s.mode !== 'play') return; Intro.open({ last: '훈련 이어서 하기', skip: '닫기', done: hold() });
+  /** 훈련 화면의 물음표와 메뉴의 'XR이 뭐예요?': 시간, 선량, 사람들, 소리를 모두 멈추고 설명 카드를 보여 준다. 창을 닫으면 그 자리부터 이어진다 */
+  function explain(which) {
+    if (!s || s.mode !== 'play') return; Intro.open({ which: which === 'xr' ? 'xr' : 'dose', last: '훈련 이어서 하기', skip: '닫기', done: hold() });
   }
   /** 훈련을 멈추고, 다시 잇는 함수를 돌려준다. 30초 설명과 '자세히'·메뉴 창이 함께 쓴다 */
   function hold() {

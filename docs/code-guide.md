@@ -5,19 +5,19 @@
 ## 1. 페이지가 열리는 순서
 1. `index.html`이 화면의 빈 뼈대를 만든다.
 2. `js/app.js`가 `data/` 폴더의 JSON 11개를 읽고, 주소 뒤의 #이름(`#learn`, `#phone` 등)을 보고 화면을 고른다. 처음 온 사람에게는 설문을 먼저 보여 준다(`js/survey.js`). 이때 익명 참여번호를 만들어 이 기기에 저장한다.
-3. 훈련에 처음 들어가면 `js/intro.js`가 '선량이 뭐예요? 30초 설명' 카드 3장을 먼저 보여 준다. 본 것은 `App.state.intro`에 적어 두고, 기록을 지우면 다시 나온다. 훈련 중에 물음표로 열면 `s.mode`가 `wait`가 되어 시간과 선량, 사람들, 소리가 모두 멈춘다.
-4. 훈련 단계를 누르면 그때 3D 파일(`lib/three.min.js`, `js/world.js`, 사람 모델)을 불러온다. 그래서 첫 화면은 가볍다.
+3. 훈련에 처음 들어가면 `js/intro.js`가 'XR이 뭐예요?' 카드 1장과 '선량이 뭐예요? 30초 설명' 카드 3장을 먼저 보여 준다. 본 것은 `App.state.intro`에 적어 두고, 기록을 지우면 다시 나온다. 훈련 중에 물음표로 열면 `s.mode`가 `wait`가 되어 시간과 선량, 사람들, 소리가 모두 멈춘다.
+4. 훈련 단계를 누르면 그때 3D 파일(`lib/three.min.js`, `js/world.js`, 사람 모델, `js/photos.js`가 읽는 사진 재질과 소품)을 불러온다. 그래서 첫 화면은 가볍다. 하늘 사진은 그 단계에 쓰는 한 장만 받는다. 이어서 `js/shade.js`가 그림자를 한 번 계산하고, `js/world.js`가 벽과 바닥에 입힌다.
 5. `js/game.js`가 1초에 수십 번 `tick()`을 부른다. 한 번 부를 때마다 이동, 선량 기록, 규칙 확인, 화면 그리기를 차례로 한다. 방송과 알림은 `js/notice.js`의 차례표에 넣어 한 번에 하나씩 보여 주고, 휴대폰에서는 `js/hud.js`가 위쪽 한 줄과 안내 상자를 그린다.
 
 ## 2. 파일별 역할
 | 하는 일 | 파일 |
 |---|---|
-| 글과 숫자(코드를 몰라도 고칠 수 있다) | `data/scenario.json` 이야기·방송·전화, `actions.json` 행동요령, `doses.json` 비교 기준, `terms.json` 용어, `quiz.json` 퀴즈·설문, `learn.json` 배우기, `intro.json` 30초 설명 카드 |
+| 글과 숫자(코드를 몰라도 고칠 수 있다) | `data/scenario.json` 이야기·방송·전화, `actions.json` 행동요령, `doses.json` 비교 기준, `terms.json` 용어, `quiz.json` 퀴즈·설문, `learn.json` 배우기, `intro.json` XR 카드와 30초 설명 카드 |
 | 지도와 단계 | `data/site.json` 건물 위치와 설명, `data/levels.json` 선원·바람·출발점·기준 |
 | 계산 | `js/dose.js` 선량률과 선량, `js/plume.js` 연기 퍼짐, `js/path.js` 길 찾기, `js/jump.js` 점프 |
-| 3D 화면 | `js/world.js` 건물과 색, `people.js`·`crowd.js` 사람, `crisis.js` 불·연기 연출 |
+| 3D 화면 | `js/world.js` 건물과 색, `js/photos.js` 사진 재질·하늘·소품, `js/shade.js` 미리 계산한 그림자, `people.js`·`crowd.js` 사람, `crisis.js` 불·연기 연출 |
 | 진행 | `js/game.js` 조작·임무·결과, `js/notice.js` 안내 글의 차례, `js/hud.js` 휴대폰 훈련 화면, `js/pace.js` 화질 조절(느린 기기), `js/cards.js` 전화, `js/sound.js` 소리 |
-| 배우기 화면 | `js/intro.js` 30초 설명 카드, `js/learn.js` 방사선 바로 알기(색으로 보는 지도는 `js/game.js`의 `Game.peek`), `js/pages.js` 바람·전화·퀴즈·기록, `js/share.js` 결과 카드 |
+| 배우기 화면 | `js/intro.js` XR 카드와 30초 설명 카드, `js/learn.js` 방사선 바로 알기(색으로 보는 지도는 `js/game.js`의 `Game.peek`), `js/pages.js` 바람·전화·퀴즈·기록, `js/share.js` 결과 카드 |
 | 설문과 분석 | `js/survey.js` 전후 설문·참여번호·구글 폼 링크, `analysis/survey_analysis.py` 전후 비교와 그래프(웹에서는 돌지 않는다) |
 
 ## 3. 선량 숫자가 나오는 흐름

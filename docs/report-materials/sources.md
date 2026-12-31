@@ -99,7 +99,7 @@
 | 77 | 미국 원자력규제위원회(NRC) 공개 문서 | [APR1400 Chapter 7 Instrumentation and Controls, Final Safety Evaluation Report, PDF 9쪽](https://www.nrc.gov/docs/ML1821/ML18215A241.pdf) | 2019 | **넷 가운데 둘** APR1400의 보호계통은 신호 넷 가운데 둘이 울려야 원자로를 멈춰요(2-out-of-4) | 2026-12-28 |
 | 78 | 미국 원자력규제위원회(NRC) 공개 문서 | [APR1400 DCD Tier 2, 3.8.1.1.1·3.8.4.1.1](https://www.nrc.gov/docs/ML1328/ML13281A729.pdf) | 2013 | **APR1400의 격납건물과 보조건물** 격납건물 안지름 45.72 m, 벽 1.37 m. 보조건물이 격납건물을 감싸고, 그 위층에 제어실이 있어요 | 2026-12-26 |
 | 79 | 미국 원자력규제위원회(NRC) 공개 문서 | [APR1400 DCD Tier 2, 1.2.14.4](https://www.nrc.gov/docs/ML1500/ML15006A040.pdf) | 2014 | **APR1400의 건물** 복합건물의 쓰임 | 2026-12-26 |
-| 80 | 일본 규슈대학교 후지부치 연구실 | [Education & XR: Digital Transformation for Radiation Protection](https://arp.kyushu-u.ac.jp/fujibuchi/?p=49) | 2026 | **색으로 보는 방사선** 몬테카를로로 계산한 X선실의 방사선 분포를 색으로 실제 공간에 겹쳐 보여 주는 앱(X-SERVE), 대학생 39명의 실습 전후 시험 | 2026-12-30 |
+| 80 | 일본 규슈대학교 후지부치 연구실 | [Education & XR: Digital Transformation for Radiation Protection](https://arp.kyushu-u.ac.jp/fujibuchi/?p=49) | 2026 | **색으로 보는 방사선** 몬테카를로로 계산한 X선실의 방사선 분포를 색으로 실제 공간에 겹쳐 보여 주는 앱(X-SERVE), 대학생 39명의 실습 전후 시험 | 2026-12-31 |
 | 81 | 미국 표준기술연구소(NIST) | [X-Ray Mass Attenuation Coefficients, Concrete(Ordinary)](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/concrete.html) | 적혀 있지 않음 | **콘크리트** 실제 콘크리트가 감마선을 줄이는 정도 | 2026-12-26 |
 
 ## 수업에서 배운 내용 (2개)

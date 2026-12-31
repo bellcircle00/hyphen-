@@ -282,10 +282,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 }
 @media(max-height:820px) and (min-width:900px){#panel{padding-block:18px}#panel p{margin-top:7px}.crit{margin-top:10px;gap:4px}#panel .cmp{margin-top:10px}.cmp.brief{grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:26px;margin-top:12px}.brief .plantnow{margin-top:11px;padding:9px 13px}.wide .must{margin-top:10px;padding:8px 13px;font-size:14px}.fold{margin-top:10px}#panel .row:not(.hold){margin-top:12px}#panel .hold{bottom:-18px;margin-top:2px}}
 /* 가로로 든 휴대폰: 그림과 글을 나란히 놓는다 */
-@media(max-height:560px){#intro{width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - var(--bar) - 8px)}#intro[open]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto}#intro .head,#intro .foot{padding-block:5px}#intro .foot{grid-area:1/2;border:0;border-bottom:1px solid var(--line);padding-left:0}#intro .foot .main{min-width:150px;min-height:44px;padding:0 18px}#iCards{grid-column:1/-1}#iCards{padding-block:8px}#iCards section{display:none}#iCards section.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 22px;align-content:start}#iCards h2{grid-column:1/-1;font-size:20px}#iCards svg{margin-top:0;max-width:300px}#iCards .say{margin-top:0;font-size:16px;align-content:start}.stairs{margin-top:6px}.stairs li{padding-block:2px}.ibars{margin-top:2px;gap:8px}.ibars i{margin-top:2px;height:9px}}
+@media(max-height:560px){#intro{width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - var(--bar) - 8px)}#intro[open]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto}#intro .head,#intro .foot{padding-block:5px}#intro .foot{grid-area:1/2;border:0;border-bottom:1px solid var(--line);padding-left:0}#intro .foot .main{min-width:150px;min-height:44px;padding:0 18px}#iCards{grid-column:1/-1}#iCards{padding-block:8px}#iCards section{display:none}#iCards .xrkey{gap:3px 10px;font-size:14px}#iCards .split{margin-top:2px;max-width:272px}#iCards section.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 22px;align-content:start}#iCards h2{grid-column:1/-1;font-size:20px}#iCards svg{margin-top:0;max-width:300px}#iCards .say{margin-top:0;font-size:16px;align-content:start}.stairs{margin-top:6px}.stairs li{padding-block:2px}.ibars{margin-top:2px;gap:8px}.ibars i{margin-top:2px;height:9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.ray,.power .flow,#stick.show i{animation:none!important}}
 
-/* ── 휴대폰 훈련 화면(js/hud.js) ── 글 상자는 위쪽 한 줄과 아래쪽 안내 상자, 둘뿐이다. 넓은 화면의 패널들은 숨긴다.
+/* ── XR 설명: 같은 순간의 화면을 고글을 끈 모습(왼쪽)과 켠 모습(오른쪽)으로 반씩 견준다. --cut은 경계의 자리다 ── */
+.split,.wipe{--cut:44%;position:relative;margin-top:10px;border-radius:9px;overflow:hidden;background:#0c1215;aspect-ratio:16/9}.split img,.wipe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.split img+img,.wipe img+img{clip-path:inset(0 0 0 var(--cut))}.split::after,.wipe::after{content:'';position:absolute;top:0;bottom:0;left:var(--cut);width:3px;margin-left:-1.5px;background:#fff}
+.split b,.wipe b{position:absolute;bottom:8px;padding:2px 9px;border-radius:6px;background:rgba(6,11,14,.82);color:#fff;font-size:14px;line-height:1.5}.split b:nth-of-type(1),.wipe b:nth-of-type(1){left:8px}.split b:nth-of-type(2),.wipe b:nth-of-type(2){right:8px;color:#a9f5c5}
+.wipe,.wiper{max-width:800px}.wiper{display:grid;gap:4px;margin-top:10px}.wiper input{width:100%;min-height:44px}
+.xrkey{margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px;font-size:15px;line-height:1.35}.xrkey li{padding-left:12px;border-left:5px solid #ff6a35}.xrkey b{display:block;font-size:16px}.xrkey .x0{border-image:linear-gradient(#ffe14d,#ff6a35,#a13d8f) 1}.xrkey .x1{border-color:#3be477}.xrkey .x2{border-color:#dfe8ec}.xrkey .x3{border-color:#ffd02e}
+.word{display:inline;min-height:44px;padding:0 4px;border:0;background:none;color:#a9f5c5;font-weight:700;text-decoration:underline;text-underline-offset:4px}#panel .xrline{font-size:16px}
+/* ── 휴대폰 훈련 화면(js/hud.js) ── 글 상자는 위쪽 한 줄과 그 밑의 안내 상자, 둘뿐이다. 안내 상자는 길과 내 모습을 가리지 않게 위쪽에 두고, 접을 수 있다. 넓은 화면의 패널들은 숨긴다.
    글자는 본문 16 px, 보조 14 px 이상. 3D 화면 위의 글에는 어두운 배경을 깔아 어느 장면에서나 대비가 4.5:1을 넘는다 */
 #hBar,#hGuide{display:none}
 .compact .col,.compact #hTools,.compact #hMsg,.compact #hInfo,.compact #hCoach{display:none!important}
@@ -298,12 +304,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 /* 지금 선량률의 색 눈금: 글 없이 흰 점만 움직인다. 뜻은 '자세히'의 색 눈금에 적어 둔다 */
 #hBar .ramp{position:absolute;left:0;right:0;bottom:0;height:4px}#hBar .ramp i{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;border:2px solid #0b1013;transition:left .2s}
 #hBar.late{box-shadow:inset 0 0 0 2px var(--yellow)}.live #hBar.alarm{animation:siren .8s ease-in-out infinite}
-.compact #hGuide{position:absolute;left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(164px + var(--sb));display:block;padding:4px 8px 11px 16px;border-radius:12px;border:1.5px solid rgba(59,228,119,.65);background:rgba(8,16,21,.92);pointer-events:auto;touch-action:none}
+.compact #hGuide{position:absolute;left:calc(8px + var(--sl));right:calc(8px + var(--sr));top:calc(var(--hb) + 6px);display:block;padding:0 4px 9px 14px;border-radius:12px;border:1.5px solid rgba(59,228,119,.6);background:rgba(8,16,21,.82);pointer-events:auto;touch-action:none}
 #hGuide .gh{display:flex;align-items:center;gap:14px;min-height:44px;font-size:14px;line-height:1.4}#gWho{color:#a9f5c5}.gg{display:flex;align-items:center;gap:5px;font-weight:700;font-variant-numeric:tabular-nums}#gArrow .ic{width:19px;height:19px;color:var(--green)}
-#gMore{margin-left:auto;min-width:64px;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:none;color:#fff;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:4px}
-#gText{padding-right:8px;font-size:17px;line-height:1.5;text-wrap:pretty}
+#gMore,#gFold{min-width:54px;min-height:44px;padding:0 8px;border:0;border-radius:9px;background:none;color:#fff;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+#gMore,#gFold{white-space:nowrap}#gFold{color:#dbe3e6}#hGuide .gh>button:nth-last-child(2){margin-left:auto}#gMore[hidden]+#gFold{margin-left:auto}#gMore+#gFold{margin-left:-10px}
+#gText{padding-right:10px;margin-top:-4px;font-size:16px;line-height:1.45;text-wrap:pretty}
+/* 접은 상자: 무엇이 있는지와 '펴기'만 남는다 */
+.compact #hGuide.shut{right:auto;padding-bottom:0;background:rgba(8,16,21,.7)}#hGuide.shut #gFold{margin-left:0}#hGuide.shut.k-msg #gWho::before{content:'';display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:var(--yellow)}
 #hGuide.k-msg{border-color:rgba(220,232,238,.6)}.k-msg #gWho{color:var(--yellow)}.k-msg .gg,.k-coach .gg,.k-spot .gg{display:none}#hGuide.warn{border-color:var(--yellow)}.warn #gText{color:#ffe88f}
-.compact #hAct{position:static;transform:none;display:block;width:calc(100% - 8px);margin-top:10px;min-height:48px;font-size:17px}
+.compact #hAct{left:50%;right:auto;top:auto;bottom:calc(158px + var(--sb));transform:translateX(-50%);width:max-content;min-width:180px;max-width:calc(100% - 24px);margin:0;min-height:48px;padding:0 20px;font-size:17px}
 .compact #frame{top:var(--hb);height:calc(100% - var(--hb))}.compact .third #hMsg{bottom:0}
 .compact #stick{left:calc(18px + var(--sl));bottom:calc(26px + var(--sb))}.compact #bJump{right:calc(18px + var(--sr));bottom:calc(32px + var(--sb))}.compact .touch #bRun{right:calc(120px + var(--sr));bottom:calc(26px + var(--sb))}
 #bJump,.touch #bRun{font-size:14px}
@@ -318,8 +327,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 .wMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.wMenu button{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;font-weight:700;line-height:1.35}.wMenu .ic{width:24px;height:24px;color:var(--green)}
 .compact .touch #bRun{background:rgba(10,18,24,.8)}.compact #bJump{background:rgba(8,34,20,.82)}
 .compact #sheet{margin-bottom:0;border-radius:16px 16px 0 0;border-width:1px 0 0}
-/* 가로로 든 휴대폰: 안내 상자를 원과 단추 사이에 둔다 */
-@media(max-height:560px) and (orientation:landscape){.compact{--hb:48px}.compact #hGuide{left:calc(158px + var(--sl));right:calc(210px + var(--sr));bottom:calc(10px + var(--sb));padding-bottom:8px}#hGuide .gh{min-height:40px}.compact #hAct{margin-top:6px;min-height:44px}
+/* 가로로 든 휴대폰: 안내 상자를 위쪽에 한 줄로 납작하게 놓는다 */
+@media(max-height:560px) and (orientation:landscape){.compact{--hb:48px}.compact #hGuide{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(680px,calc(100% - 24px - var(--sl) - var(--sr)));display:flex;align-items:center;gap:12px;padding:0 4px 0 14px}.compact #hGuide .gh{display:contents}#hGuide #gWho{flex:none;font-size:14px}#hGuide .gg{flex:none}#hGuide #gText{order:1;flex:1;margin:0;padding:3px 0;line-height:1.35}#hGuide #gMore,#hGuide #gFold{order:2;flex:none;margin-left:0}#hGuide #gMore+#gFold{margin-left:-14px}.compact #hAct{bottom:calc(14px + var(--sb));left:calc(50% - 26px);min-height:46px}
  .compact #stick{bottom:calc(18px + var(--sb))}.compact #bJump{bottom:calc(20px + var(--sb));width:86px;height:86px}.compact .touch #bRun{right:calc(112px + var(--sr));bottom:calc(20px + var(--sb))}.wMenu{grid-template-columns:repeat(3,minmax(0,1fr))}.compact #sheet .foot{display:none}.compact #sheet{width:min(720px,100vw)}}
 @media(max-width:350px){.compact .touch #bRun{right:calc(108px + var(--sr));width:66px;height:66px}.compact #bJump{width:84px;height:84px}.compact #stick{left:10px}#bDose2 i{display:none}.compact #hBar{gap:4px}#cStage{padding-inline:7px}}
 .bigtext #cStage,.bigtext #cSum{font-size:19px}.bigtext #bDose2{font-size:16px}

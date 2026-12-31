@@ -45,8 +45,8 @@
   let ready = null;
   App.need3D = () => ready = ready || (async () => {
     if (!window.THREE) await script('lib/three.min.js');
-    for (const f of ['people', 'crowd', 'crisis', 'world']) if (!window[f[0].toUpperCase() + f.slice(1)]) await script('js/' + f + '.js');
-    await People.load();
+    for (const f of ['photos', 'shade', 'people', 'crowd', 'crisis', 'world']) if (!window[f[0].toUpperCase() + f.slice(1)]) await script('js/' + f + '.js');
+    await Promise.all([People.load(), Photos.load()]);
   })().catch(e => { ready = null; throw e; });
 
   /* ── 화면 전환 ── */
